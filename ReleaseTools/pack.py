@@ -1,0 +1,74 @@
+"""Create reproducible set of private release assets from tracked files and explicit build products."""
+from pathlib import Path
+import csv,hashlib,os,re,sys,subprocess as sp,zipfile
+os.chdir(Path(__file__).resolve().parents[1])
+version=Path("VERSION").read_text().strip()
+if not re.fullmatch(r'v\d+\.\d+\.\d+',version):raise ValueError(version)
+dest=Path('dist')/version
+dest.mkdir(parents=True,exist_ok=True)
+secret=re.compile(rb'-----BEGIN (?:\w+ )?PRIVATE KEY-----|gh[pousr]_[A-Za-z0-9]{35,}|github_pat_[\w]{40,}|(?-i:\bAKIA[A-Z0-9]{16}\b)|(?<!PublicKey)(?<!<map )(?:password|token|secret)\s*[:=]\s*["\x27][^"\x27]{12,}["\x27]',re.I)
+def check(p):
+    if p.is_symlink() or p.name.lower() in ('id_rsa','id_ed25519','.git-credentials','.npmrc') or p.name.startswith('.env') or p.suffix.lower() in {'.pem','.pfx','.key'}:raise ValueError(p)
+    if p.suffix.lower() not in {'.dll','.exe','.apk','.png','.jpg','.lib','.pdb','.a','.obj','.so'} and p.stat().st_size<16000000 and secret.search(p.read_bytes()):raise ValueError('review '+str(p))
+def files(root):
+    root=Path(root)
+    if root.is_file():return [root]
+    if not root.is_dir():raise FileNotFoundError(root)
+    return [p for p in root.rglob('*') if p.is_file() and '__pycache__' not in p.parts]
+def pack(name,items):
+    path=dest/('ChuHe-'+version+'-'+name+'.zip')
+    if path.exists():raise FileExistsError(path)
+    tmp=path.with_suffix('.'+str(os.getpid())+'.building')
+    with zipfile.ZipFile(tmp,'x',zipfile.ZIP_DEFLATED,compresslevel=2) as z:
+        for p in sorted(set(items)):
+            if p.is_absolute() or '..' in p.parts or not p.resolve().is_relative_to(Path.cwd()):raise ValueError(p)
+            check(p)
+            z.write(p,p.as_posix())
+    with zipfile.ZipFile(tmp) as z:
+        bad=z.testzip()
+        if bad:raise ValueError(bad)
+        print(name,len(z.namelist()),tmp.stat().st_size,flush=True)
+    tmp.rename(path)
+def tracked():
+    return [Path(s.decode()) for s in sp.check_output(['git','ls-files','-z']).split(b'\0') if s]
+root=Path('ChuHeOpenCV')
+logs=root/'Logs'
+caps=root/'Build/Captures'
+def evidence():
+    paths=[]
+    for name in ['MissionReport-1797397182415096100','MapReport-1797397182717558100','LoongPoseReport-1797397182888782400','PlanReport-1797397182560593500','Recovery-1797396861402744000','Pose-1797397132202639400','MapReport-1797394038619306800']:
+        paths+=files(logs/name)
+    paths+=files(caps/'Replays/20261216-130017-4420980-317')
+    stamps={'1797397210067575100','1797397161184491200','1797397179556998000'}
+    for name in ['MissionReport-1797397182415096100/missions.csv','MapReport-1797394038619306800/boards.csv']:
+        with (logs/name).open(encoding='utf-8-sig',newline='') as f:
+            for r in csv.DictReader(f):
+                stamps.add(r['stamp'])
+                paths+=files(caps/'Batch'/r['batch'])
+    for s in stamps:
+        for tag in ('Loong','Unity'):paths+=files(logs/(tag+'-'+s+'.txt'))
+    paths+=[logs/'cvbuild-1797396660589792600.txt']
+    paths+=list((logs/'Mission-1797396549506').glob('*.log'))
+    return paths
+if __name__=='__main__':
+    modes=sys.argv[1:] or ['Runtime','Development','Source']
+    if 'Runtime' in modes:
+        items=[p for p in files(root/'Build') if 'Captures' not in p.parts]
+        items+=[root/'Windows/ChassisMonitor.exe',root/'Fusion/servo']
+        items+=[Path('vm')/n for n in ['base','vision.qcow2','linux']]
+        pack('Runtime',items+evidence())
+    if 'Development' in modes:
+        items=files('tools/zig.zip')+[p for p in files('tools/py') if p.name!='Windows_TemporaryKey.pfx']+files('vm/repo')+files(root/'Fusion/Vision/packages')
+        items+=[Path('vm')/n for n in ['data.qcow2','kernel.apk','root.gz','key','sign']]
+        items+=files('ChuHeVision/Build')+[Path('ChuHeVision/Fusion/servo')]
+        pack('Development',items)
+    if 'Source' in modes:pack('Source',tracked())
+    if 'check' in modes:
+        for p in tracked():check(p)
+        print('SOURCE_CHECK_OK',len(tracked()))
+    if set(modes)>={'Runtime','Development','Source'} or 'hash' in modes:
+        lines=[]
+        for k in ['Source','Runtime','Development']:
+            p=dest/f'ChuHe-{version}-{k}.zip'
+            with p.open('rb') as f:lines.append(hashlib.file_digest(f,'sha256').hexdigest()+'  '+p.name)
+        (dest/'SHA256SUMS.txt').write_text('\n'.join(lines)+'\n',encoding='ascii')

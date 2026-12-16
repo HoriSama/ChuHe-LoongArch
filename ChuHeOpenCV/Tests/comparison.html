@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>楚河寻宝 · 同图成绩</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f6;color:#152e36;font:15px/1.6 "Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}main{max-width:1060px;margin:auto;padding:32px 20px}header{border-top:5px solid #0b7469;padding-top:18px}h1{margin:0;font-size:28px}p{color:#536b72;margin:6px 0 18px}button{font:inherit;color:#164b49;padding:6px 14px;border-radius:5px;border:1px solid #ccdad8;background:white;cursor:pointer;margin:0 5px 5px 0}button[aria-pressed=true]{background:#125e56;color:white}section{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:14px 0}article,div{border:1px solid #d9e4e3;border-radius:9px;background:white;padding:18px}div{overflow:auto;padding:0}article b{display:block;font-size:23px}article span{color:#536b72;font-size:14px}table{width:100%;min-width:734px;border-collapse:collapse;font-size:14px}td,th{text-align:right;padding:7px 12px}th{color:#536b72;background:#e9f0ef;font-weight:normal}td{border-top:1px solid #eef2f2}tr:hover{background:#f2faf9}td:first-child,th:first-child{text-align:center}td:nth-child(5),th:nth-child(5){border-right:1px solid #dce5e5}td:nth-child(4),td:nth-child(8){width:16%;background-image:linear-gradient(to right,var(--c) var(--w),transparent var(--w));font-weight:bold;color:var(--ink)}a{color:#125e56}footer{margin-top:14px;color:#536b72;font-size:13px}@media(max-width:680px){section{grid-template-columns:1fr}main{padding:16px}article{padding:12px}}
+</style>
+<main><header><h1>楚河寻宝 · 同图成绩</h1>
+<p>18 枚棋子，6 盏灯，原亮灯规则。所有对照场次均完赛且零罚。点击指标查看每张地图的变化。</p></header>
+<nav aria-label="计时指标"></nav><section></section>
+<div><table><thead><tr><th>种子</th><th colspan="4" style="text-align:center">C# 视觉</th><th colspan="4" style="text-align:center">OpenCV</th></tr>
+<tr><th id="unit"></th><th>原版</th><th>新版</th><th>节省</th><th>LA464</th><th>原版</th><th>新版</th><th>节省</th><th>LA464</th></tr></thead><tbody></tbody></table></div>
+<footer>绿色正值表示本机节省，橙色负值表示本机用时或里程增加。LA464 单列新版 QEMU 闭环成绩，动力学与本机有差异。全程使用仿真时间，裁判成绩按 T1 + T2 + T3 + T4 计算。探索顺序可能改变首灯。<br><a href="__CSV__">逐图 CSV</a>　<a href="__CS__">龙芯 C# 批测</a>　<a href="__CV__">龙芯 OpenCV 批测</a></footer>
+</main>
+<script>
+const rows=__DATA__,labels={elapsed_s:'全程',explore_s:'探索',collect_s:'夺宝',score_s:'裁判成绩',distance_m:'里程'};
+const nav=document.querySelector('nav'),groups=['C#','OpenCV'].map(d=>rows.filter(r=>r.driver===d));
+for(const [key,label] of Object.entries(labels)){
+ const b=document.createElement('button');b.textContent=label;b.dataset.key=key;b.onclick=()=>select(key);nav.append(b)
+}
+function select(key){
+ const unit=key==='distance_m'?'m':'s',num=n=>n.toFixed(2),diff=r=>r['saved_'+key],max=Math.max(.001,...rows.map(r=>Math.abs(diff(r))));
+ for(const b of nav.children)b.setAttribute('aria-pressed',b.dataset.key===key);
+ document.getElementById('unit').textContent=unit;
+ document.querySelector('section').innerHTML=groups.map(g=>{
+  const mean=prefix=>g.reduce((s,r)=>s+r[prefix+'_'+key],0)/g.length;
+  const pct=100*mean('saved')/mean('before');
+  return '<article>'+g[0].driver+' · '+labels[key]+'均值<b>'+num(mean('before'))+' → '+num(mean('after'))+' '+unit+'</b><span>本机'+(pct>=0?'下降':'上升')+num(Math.abs(pct))+'%　改善 '+g.filter(r=>diff(r)>0).length+'/'+g.length+' 局　LA464 '+num(mean('LA464'))+' '+unit+'</span></article>'
+ }).join('');
+ document.querySelector('tbody').innerHTML=groups[0].map((row,i)=>'<tr><td>'+row.seed+'</td>'+groups.map(g=>{
+  const r=g[i],d=diff(r),w=100*Math.abs(d)/max;
+  return '<td>'+num(r['before_'+key])+'</td><td>'+num(r['after_'+key])+'</td><td style="--w:'+w+'%;--c:'+(d>=0?'#d4eee6':'#ffe3cc')+';--ink:'+(d>=0?'#086552':'#9c4311')+'">'+(d>0?'+':'')+num(d)+'</td><td>'+num(r['LA464_'+key])+'</td>'
+ }).join('')+'</tr>').join('');
+}
+select('elapsed_s')
+</script></html>

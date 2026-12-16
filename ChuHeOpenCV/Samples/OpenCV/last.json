@@ -1,0 +1,72 @@
+{
+  "sensors": {
+    "frame": 1526,
+    "time_s": 61.0,
+    "width": 640,
+    "height": 480,
+    "format": "RGB8",
+    "vfov_deg": 62.0,
+    "pitch_deg": 22.0,
+    "camera_m": [
+      0.0562,
+      0.14,
+      -0.04659
+    ],
+    "yaw_deg": 0.0,
+    "gyro_dps": 0.0,
+    "enc": [
+      5384,
+      2492,
+      2492,
+      5384
+    ],
+    "ir": [
+      0.0,
+      0.0,
+      0.41015,
+      0.88429,
+      0.28728,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "tof_m": [
+      0.0775,
+      1.5,
+      0.0854,
+      1.5,
+      0.2772,
+      0.1115,
+      1.053,
+      0.8584
+    ],
+    "optics": false,
+    "inverse_k1": 0.0,
+    "vignette": 0.0,
+    "grain": 0.0,
+    "camera_pan_deg": 849.6609,
+    "remote_active": true,
+    "pan_control": true,
+    "cell_m": 0.25,
+    "disc_m": 0.2,
+    "exposure": 1.0,
+    "flash_hz": 2.5,
+    "show_next": true
+  },
+  "estimate": [
+    0.4838236536860834,
+    -0.15010203887676185,
+    0.0
+  ],
+  "stage": "Collect",
+  "observations": [
+    [
+      324,
+      263,
+      4,
+      1,
+      0,
+      34
+    ]
+  ]
+}

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>楚河寻宝 · 双窗口实测</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#07101a;color:#eaf4ff;font:15px/1.6 "Microsoft YaHei UI",sans-serif}
+main{margin:auto;max-width:1740px;padding:1.8vw}header,nav{display:flex;align-items:center;gap:10px}header{justify-content:space-between;flex-wrap:wrap;margin-bottom:14px}
+h1{font-size:22px;margin:0}p{margin:3px 0;color:#a4bed0}button{border:none;background:#23394f;color:white;padding:9px 20px;font:inherit;font-weight:600;cursor:pointer}button[aria-pressed=true]{background:#55e4c2;color:#0c1a28}
+section{display:grid;grid-template-columns:65fr 35fr;gap:12px;align-items:center}figure{margin:0;border:1px solid #305069;background:#122335}figcaption{padding:6px 14px;color:#bcd1df}img{display:block;width:100%;height:auto}footer{margin-top:12px;color:#a4bed0}b{color:#55e4c2}
+@media(max-width:760px){section{grid-template-columns:1fr}}
+</style>
+<main><header><div><h1>楚河寻宝 · 双窗口实测</h1><p>同一局在 4.00 仿真秒暂停时的两张截图，点击可查看原图。</p></div>
+<nav><button aria-pressed="true">C# 视觉</button><button aria-pressed="false">OpenCV</button></nav></header>
+<section><figure><figcaption>主窗口　比赛与视觉</figcaption><a><img alt="比赛主窗口"></a></figure>
+<figure><figcaption>副窗口　随车监测</figcaption><a><img alt="随车监测窗口"></a></figure></section>
+<footer><b>F5</b> 在比赛中开关副窗　 ·　<b>F6</b> 在副窗导出四轮数据　 ·　<b>F7</b> 在主窗打开完整调试页。此预览仅展示已记录的界面。</footer></main>
+<script>
+const buttons=document.querySelectorAll("button");
+function load(i){
+ const prefix="Logs/Dual-"+["1797350140727577900","1797350156485669900"][i];
+ buttons.forEach((b,n)=>b.setAttribute("aria-pressed",i===n));
+ document.querySelectorAll("figure a").forEach((a,n)=>a.href=a.querySelector("img").src=prefix+(n?".monitor.png":".race.png"));
+}
+buttons.forEach((b,i)=>b.onclick=()=>load(i));load(0);
+</script></html>

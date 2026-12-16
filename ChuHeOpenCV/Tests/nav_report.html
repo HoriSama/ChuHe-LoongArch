@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>楚河寻宝 · 路线复盘</title>
+<style>
+:root{color-scheme:dark;--card:#142536;--line:#293e50;--muted:#a1b6c9;--ink:#edf5fc;--mint:#68e0c2;--amber:#f4bf78;--red:#ff9285}
+*{box-sizing:border-box}body{max-width:1490px;margin:auto;background:#0b1722;color:var(--ink);font:15px/1.55 "Segoe UI","Microsoft YaHei",sans-serif;padding:24px 3%;font-variant-numeric:tabular-nums}
+header,.line{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}h1,h2,p{margin:0}h1{font-size:27px}h2{font-size:19px}small,.muted,p,th{color:var(--muted);font-size:13px}
+strong,.good,a{color:var(--mint)}.bad{color:var(--red)}.amber{color:var(--amber)}
+button,select,a,input{font:inherit;color:var(--ink);background:#1a3043;border:1px solid #395069;border-radius:7px;padding:6px 10px;text-decoration:none}button,a,select{cursor:pointer}button:hover,a:hover{border-color:var(--mint)}
+.cards{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin:19px 0 10px}section,.cards div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.cards b{font-size:25px;display:block;line-height:1.6}.cards span{font-size:13px}
+main{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(390px,1fr);gap:16px;margin:15px 0}
+.scroll{overflow:auto;max-height:590px;margin:13px -5px 0}
+table{border-collapse:collapse;text-align:right;width:100%;font-size:14px;white-space:nowrap}
+td,th{padding:8px 7px;border-bottom:1px solid var(--line)}
+thead th{position:sticky;top:0;background:#1c3246;font-weight:500}tbody tr{cursor:pointer}
+tbody tr:hover,tbody tr.sel{background:#204553}td:first-child{text-align:left}td button{padding:2px 7px;font-weight:600;background:transparent;color:var(--mint)}
+nav{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}nav>*{font-size:14px}
+#grid{display:grid;grid-template-columns:repeat(9,1fr);gap:3px;width:min(305px,95%);margin:14px auto}
+#grid span{aspect-ratio:1;display:grid;place-items:center;background:#284052;color:#99b6cc;border-radius:4px;font-size:14px}
+#grid .fog{background:#0c1925;color:#526d84}#grid .stone{color:#e4ebed}#grid .lamp{background:#876132;color:white}#grid .red{background:#bb4c49;color:white}#grid .goal{outline:2px solid var(--amber)}#grid .car{background:var(--mint);color:#102738;font-weight:bold}
+.stats{margin:10px 0;font-size:14px}#seek{width:100%;accent-color:var(--mint);margin:8px 0;padding:0}#steps{display:flex;align-items:center;gap:7px}
+#steps button{padding:4px 10px}
+#split .row{display:grid;grid-template-columns:64px minmax(0,1fr) 65px;gap:8px;align-items:center;margin:5px 0}
+#split .track{height:21px;display:flex;overflow:hidden;border-radius:4px;background:#0b1926}
+#split .track span{display:block;white-space:nowrap;text-align:center;color:#0b1722;line-height:21px;font-weight:600;font-size:12px}
+#split .row b{text-align:right;font-size:13px}#split .current{color:var(--mint)}
+#split .explore{background:#82bbfa}#split .collect{background:#66d9bb}#split .finish{background:#778b9f}
+#split .timeout{background:repeating-linear-gradient(45deg,#523437,#523437 6px,#2e2935 6px,#2e2935 12px)}
+.scroll{max-height:675px}button:disabled{opacity:.6;cursor:default}
+#event{margin-top:9px}footer{color:var(--muted);font-size:13px}#number{width:91px}
+@media(max-width:1050px){main{grid-template-columns:1fr}.cards{grid-template-columns:repeat(3,1fr)}.scroll{max-height:330px}}@media(max-width:620px){.cards{grid-template-columns:repeat(2,1fr)}}
+</style>
+<header><div><strong>楚河寻宝　/　V3.6</strong><h1>探索与夺宝 · 同图对照</h1></div>
+<div class="line"><span id="policy"></span><a id="switch" href="alternate.html">切换策略</a><select id="group" aria-label="地图集"><option value="all">全部地图</option><option value="fixed">固定 24 张</option><option value="extra">新增 100 张</option></select><a href="paired.csv" download>逐图 CSV ↓</a></div></header>
+<div class="cards" id="cards"></div><p id="summary"></p>
+<main>
+<section>
+<div class="line"><h2>每局耗时 <small>仿真秒</small></h2><small id="count"></small></div>
+<nav><select id="filter" aria-label="筛选"><option value="all">全部结果</option><option value="dark">经过暗灯</option><option value="slow">新版变慢</option><option value="fast">新版更快</option><option value="fail">其中一版超时</option></select>
+<select id="sort" aria-label="排序"><option value="save">节省最多</option><option value="lost">变慢最多</option><option value="collect">夺宝最慢</option><option value="explore">探索最慢</option><option value="seed">地图编号</option></select><input id="number" placeholder="找地图" aria-label="地图编号" type="search"></nav>
+<div class="scroll"><table><thead><tr><th>地图</th><th>旧版</th><th>新版</th><th>节省</th><th>探索</th><th>夺宝</th><th>暗灯</th><th>罚时</th></tr></thead><tbody id="rows"></tbody></table></div>
+</section>
+<section><div class="line"><h2 id="heading">决策记录</h2><small id="checks"></small><a id="film" target="_blank" rel="noopener" hidden>回放此刻 ↗</a></div>
+<div id="details">
+<div id="split" class="stats"></div><div id="dark"></div>
+<div class="line" id="event"></div>
+<div id="grid" role="img" aria-label="已观测路网"></div>
+<p align="center">绿色为估计车格，黄框为当前目标，红底为已确认亮灯<br>● 白子　将 黑将　? 未知　棕底为信标，· 表示空地</p>
+<div id="steps"><button id="back" aria-label="上一步">◀</button><input id="seek" type="range" min="0" value="0" aria-label="决策序号"><button id="next" aria-label="下一步">▶</button></div>
+<div class="line"><small id="desc"></small><button id="jump">下一次借道</button></div>
+</div></section></main>
+<footer>右侧横条按同图三种策略中最长的完赛时间绘制。下方单独比较连续探路时开关借道的效果。表格列出当前策略的耗时与实际暗灯次数。<br>选择地图查看决策发生时的观测。格号从左下角 0 起，向右递增。决策之间的连续运动请看比赛录像。暗灯按每次灭灯前的实际经过次数记录，第二次起每次加罚 30 秒。<br>
+平均耗时和 P95 只比较两版均完赛的地图，P95 取升序第 ⌈0.95 × 局数⌉ 项。左表筛选不改变顶部统计。全程还含擒将与驶离等时间。测试使用 QEMU LA464、640 × 480、25 帧/秒、18 枚棋子、6 盏信标。</footer>
+<script>
+const data=/*RACE_DATA*/[];
+const steps=/*STEPS*/{};
+const alternate=/*ALT*/false;
+const $=k=>document.getElementById(k), fmt=x=>x==null?'—':x.toFixed(2);
+const valid=r=>r.old_done&&r.new_done, gain=r=>valid(r)?r.old_elapsed_s-r.new_elapsed_s:null;
+let list=[],selected=Number(location.hash.slice(1))||0,seq=[];
+$('policy').textContent=alternate?'备选策略 · 路口与角落补看':'默认策略 · 连续探路';
+$('switch').textContent=alternate?'切回默认策略':'切换至路口补看';
+function group(){
+ const g=$('group').value;
+ list=data.filter(r=>g==='all'||(g==='fixed'?r.seed<300:r.seed>=300));
+ const a=list.filter(valid), stat=(key,p)=>{let vals=a.map(r=>r[key]).sort((x,y)=>x-y);return !vals.length?null:p?vals[Math.ceil(vals.length*.95)-1]:vals.reduce((x,y)=>x+y,0)/vals.length};
+ $('cards').innerHTML=[['全程均值','elapsed_s'],['探索均值','explore_s'],['夺宝均值','collect_s'],['夺宝 P95','collect_s',true],['平均里程','distance_m']].map(([title,k,p])=>{
+  let x=stat('old_'+k,p),y=stat('new_'+k,p),unit=k==='distance_m'?' m':' s';
+  return '<div><small>'+title+'</small><b>'+fmt(y)+unit+'</b><span>旧版 '+fmt(x)+'　<span class="'+(y<=x?'good':'bad')+'">'+(x?((y/x-1)*100).toFixed(1)+'%':'')+'</span></span></div>'
+ }).join('');
+ let dark=list.reduce((n,r)=>n+(r.new_dark_total||0),0);
+ $('summary').textContent='配对统计 '+a.length+' 张　新版完赛 '+list.filter(r=>r.new_done).length+' / '+list.length+'　旧版完赛 '+list.filter(r=>r.old_done).length+' / '+list.length+'　同图更快 '+a.filter(r=>gain(r)>0).length+'　变慢 '+a.filter(r=>gain(r)<0).length+'　实际经过暗灯 '+dark+' 次　罚时 '+list.reduce((n,r)=>n+r.new_penalty,0)+' s　确认误读 '+list.reduce((n,r)=>n+r.new_wrong,0)+' 次';
+ render();
+}
+function render(){
+ const f=$('filter').value,q=$('number').value.trim(),s=$('sort').value;
+ const values=list.filter(r=>(!q||String(r.seed).includes(q))&&({all:true,dark:r.new_dark_total>0,slow:gain(r)<0,fast:gain(r)>0,fail:!valid(r)})[f]);
+ values.sort((a,b)=>s==='seed'?a.seed-b.seed:s==='collect'||s==='explore'?b['new_'+s+'_s']-a['new_'+s+'_s']:!valid(a)||!valid(b)?Number(!!valid(b))-Number(!!valid(a)):(s==='lost'?1:-1)*(gain(a)-gain(b)));
+ $('count').textContent=values.length+' 张地图';
+ $('rows').innerHTML=values.map(r=>'<tr data-n="'+r.seed+'"><td><button>'+r.seed+'</button></td><td>'+(r.old_done?fmt(r.old_elapsed_s):'超时')+'</td><td>'+(r.new_done?fmt(r.new_elapsed_s):'超时')+'</td><td class="'+(gain(r)<0?'bad':'good')+'">'+fmt(gain(r))+'</td><td>'+fmt(r.new_explore_s)+'</td><td>'+fmt(r.new_collect_s)+'</td><td class="'+(r.new_dark_total?'amber':'')+'">'+(r.new_dark_total??'—')+'</td><td>'+r.new_penalty+'</td></tr>').join('')||'<tr><td colspan="8">没有匹配结果</td></tr>';
+ select(values.find(r=>r.seed===selected)||values[0]);
+}
+function select(r){
+ $('details').hidden=!r;$('checks').textContent='';$('heading').textContent=r?'地图 '+r.seed+' · 新版决策':'请选择地图';if(!r)return;
+ selected=r.seed;
+ $('switch').href=(alternate?'index.html':'alternate.html')+'#'+selected;
+ $('film').hidden=!r.replay;
+ if(r.replay)$('film').href='../../Build/Captures/Replays/'+r.replay+'/index.html';
+ else $('film').removeAttribute('href');
+ document.querySelectorAll('tr[data-n]').forEach(tr=>tr.classList.toggle('sel',+tr.dataset.n===selected));
+ $('checks').textContent='读数核对 '+r.new_matched+' 次，误读 '+r.new_wrong+' 次';
+ const series=[['old','旧版'],['straight','连续探路'],['junction','路口补看']];
+ const scale=Math.max(1,...series.map(([k])=>k==='old'&&!r.old_done?0:r[k+'_elapsed_s']||0));
+ const legend='<small><span style="color:#82bbfa">■ 探索</span>　<span class="good">■ 夺宝</span>　■ 擒将与驶离　/　仿真秒</small>';
+ $('split').innerHTML=legend+series.map(([k,title])=>{
+   const total=r[k+'_elapsed_s'], exp=r[k+'_explore_s'], col=r[k+'_collect_s'];
+   const active=k===(alternate?'junction':'straight');
+   if(k==='old'&&!r.old_done||total==null)return '<div class="row"><span>'+title+'</span><div class="track timeout"></div><b>'+(total==null?'—':'超时')+'</b></div>';
+   const bars=[['explore','探索',exp],['collect','夺宝',col],['finish','擒将与驶离',Math.max(0,total-exp-col)]].map(([cls,name,time])=>{
+     const w=time/scale*100;
+     return '<span title="'+name+' '+fmt(time)+' s" class="'+cls+'" style="width:'+w+'%">'+(w>16?fmt(time):'')+'</span>';
+   }).join('');
+   return '<div class="row'+(active?' current':'')+'"><span>'+title+'</span><div class="track">'+bars+'</div><b>'+fmt(total)+' s</b></div>'
+ }).join('');
+ $('dark').innerHTML='灭灯前暗灯　<strong>'+(r.new_dark_before||'—').split('|').join('　')+'</strong>　<small>未结算 '+(r.new_dark_pending??'—')+'</small><p>连续探路全程　禁用借道 '+fmt(r.no_transit_s)+' s → 允许借道 '+fmt(r.transit_s)+' s</p>';
+ seq=steps[r.seed]||[];
+ $('seek').max=Math.max(0,seq.length-1);
+ $('jump').disabled=!seq.some(row=>row[2].includes('借道')||row[2].includes('补看'));
+ $('jump').textContent=$('jump').disabled?'无借道或补看':'下次借道或补看';
+ show(Math.max(0,seq.findIndex(row=>row[2].includes('借道')||row[2].includes('补看')||$('jump').disabled&&row[1]==='Collect')));
+}
+function show(i){
+ $('seek').value=i;const j=+$('seek').value;
+ if(!seq.length){$('event').textContent='无决策快照';$('grid').innerHTML='';$('desc').textContent='';return}
+ const [t,phase,action,from,to,expected,red,ids,grid]=seq[j];
+ if(!$('film').hidden)$('film').hash='t='+fmt(t);
+ const names=Object.fromEntries(ids.split(' ').filter(Boolean).map(x=>x.split('=')));
+ $('event').textContent=fmt(t)+' s　'+({Explore:'探索',Collect:'夺宝',Push:'擒将',Exit:'驶离',Done:'完成'})[phase]+' · '+action;
+ $('desc').textContent=(j+1)+' / '+seq.length+'　车格 '+(from<0?'—':from)+'　目标 '+(to<0?'—':to)+'　提示 '+(expected>0?expected:'—');
+ let cells='';
+ for(let y=9;y>=0;y--)for(let x=0;x<9;x++){
+  let n=y*9+x,c=grid[n],symbol=({'?':'?','.':'·','W':'●','B':'将','*':+names[n]?names[n]:'灯'})[c];
+  let cls=c==='?'?'fog':c==='*'?'lamp':c==='.'?'':'stone';
+  cells+='<span title="格 '+n+' · '+symbol+'" class="'+cls+(n===red?' red':'')+(n===to?' goal':'')+(n===from?' car':'')+'">'+(n===from?'车':symbol)+'</span>';
+ }
+ $('grid').innerHTML=cells;
+}
+$('rows').onclick=e=>{const row=e.target.closest('tr[data-n]');if(row)select(list.find(r=>r.seed===+row.dataset.n))};
+$('jump').onclick=()=>{let i=+$('seek').value;for(let k=1;k<=seq.length;k++){let j=(i+k)%seq.length;if(seq[j][2].includes('借道')||seq[j][2].includes('补看'))return show(j)}};
+$('back').onclick=()=>show(+$('seek').value-1);$('next').onclick=()=>show(+$('seek').value+1);$('seek').oninput=e=>show(+e.target.value);
+if(selected)$('number').value=String(selected);
+$('group').onchange=()=>{$('number').value='';group()};$('sort').onchange=$('filter').onchange=$('number').oninput=render;group();
+</script></html>

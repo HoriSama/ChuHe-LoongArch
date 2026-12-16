@@ -1,0 +1,12 @@
+{
+  "field": {
+    "randomPieces": false, "pieces": 18, "minPieces": 12, "maxPieces": 24,
+    "randomBeacons": false, "beacons": 6, "minBeacons": 3, "maxBeacons": 9
+  },
+  "map": "........./..o...o../.#..#..#./........./..o...o../...#...../.#.....#./....o..../....S..../....K....",
+  "seed": 42, "extraPieces": 0, "cell": 0.25, "discDiameter": 0.2, "triggerHeight": 0.08,
+  "flashHz": 2.5, "showNext": true, "lastFirst": true, "repeat": false, "order": "",
+  "height": 0.14, "pitch": 22, "fov": 62, "width": 640, "fps": 25,
+  "exposure": 1, "irGain": 1, "noise": 0, "optics": false,
+  "inverseK1": 0.13, "vignette": 0.22, "grain": 2, "port": 9321
+}

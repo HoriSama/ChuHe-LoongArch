@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>楚河寻宝 · 比赛回放</title>
+<style>
+:root{color-scheme:dark;--bg:#0a1018;--card:#121d2a;--line:#27384a;--muted:#99aec4;--fg:#edf5ff;--mint:#5be7bc;--blue:#76b3ff;--gold:#ffbf70;--red:#ff817e}
+*{box-sizing:border-box}body{margin:auto;max-width:1640px;padding:18px 24px 32px;background:var(--bg);color:var(--fg);font:14px/1.5 "Segoe UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+header,.row,.controls,h3{display:flex;align-items:center;gap:10px}header{margin:0 0 16px;flex-wrap:wrap}h1{font-size:21px;margin:0 6px 0 0}h3{font-size:15px;margin:0 0 10px}small,.muted{color:var(--muted);font-weight:400;font-size:12px}.push{margin-left:auto}.tag{padding:4px 10px;border-radius:6px;background:#1d3144;font-weight:600}.green{color:var(--mint)}.yellow{color:var(--gold)}.blue{color:var(--blue)}.red{color:var(--red)}
+button,select{font:inherit;color:inherit;background:#203144;border:1px solid #34485d;padding:6px 12px;border-radius:6px;cursor:pointer}button:hover,select:hover,button:focus-visible{border-color:var(--mint)}button.active,#play{background:var(--mint);color:#082922;border-color:var(--mint);font-weight:650}button:disabled{cursor:default;opacity:.45}a{color:var(--blue)}
+section,.transport{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0}
+.top,.lower{display:grid;gap:12px;grid-template-columns:1.15fr 1fr .89fr}.lower{grid-template-columns:1.3fr 1fr; margin-top:12px}
+.metrics{display:grid;grid-template-columns:repeat(6,1fr);margin-bottom:12px;gap:10px}.metrics>div{background:var(--card);padding:10px 15px;border:1px solid var(--line);border-radius:10px}.metrics b{display:block;font-size:21px;font-weight:600}
+#cam,#map{width:100%;object-fit:contain;display:block;background:#08101a;aspect-ratio:4/3;border-radius:7px}#map{aspect-ratio:1.16}canvas{display:block;width:100%}
+figcaption{display:flex;gap:13px;align-items:center;flex-wrap:wrap;color:var(--muted);font-size:12px;margin:10px 0 0}#vision{min-height:31px;margin-top:8px;font-size:13px}.dot{display:inline-block;width:8px;height:8px;background:currentColor;border-radius:100%;margin-right:5px}
+.timeline{position:relative;height:44px;display:flex;align-items:flex-end}#rail{position:absolute;height:16px;top:0;width:100%}input[type=range]{width:100%;margin:0;height:24px;accent-color:var(--mint);cursor:pointer}.transport{position:sticky;bottom:8px;z-index:2;box-shadow:0 6px 20px #050a1290;margin:12px 0;background:#142233}.controls{flex-wrap:wrap}#play{min-width:78px}.clock{font:600 17px Consolas,monospace}.log{overflow:auto;height:100%;min-height:200px;scrollbar-color:#405568 transparent}.events{display:flex;flex-direction:column}.body{flex:1;min-height:244px;position:relative}.body>.log{position:absolute;inset:0}.event{display:grid;grid-template-columns:56px auto;gap:6px;text-align:left;border:0;background:none;width:100%;border-bottom:1px solid var(--line);border-radius:0;padding:9px 4px;font-size:13px}.event span{color:var(--muted);font:13px/1.6 Consolas,monospace}.event:hover,.current{background:#20364a}.future{opacity:.55}.event.current{opacity:1;box-shadow:inset 3px 0 var(--mint);padding-left:8px}.sensors{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:12px}.sensors div{padding:6px;background:#1d2c3d;border-radius:6px}.sensors i{display:block;height:3px;background:var(--mint);margin-top:5px}
+td button{font-size:13px;color:var(--blue);padding:0;border:none;background:none;text-decoration:underline;text-underline-offset:3px}table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}td,th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:right}th{color:var(--muted);font-weight:400}td:first-child,th:first-child{text-align:left}.scroll{overflow:auto}#chart{height:100px;margin-top:8px}#flash{color:var(--gold);font-size:13px}#err{color:var(--red)}.foot{margin:15px 0;line-height:1.8}.controls button{white-space:nowrap}
+@media(max-width:1120px){.top{grid-template-columns:1fr 1fr}.events{grid-column:1/-1}.body{min-height:176px}.lower{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(3,1fr)}body{padding:14px}.transport{position:static}}
+@media(max-width:680px){.top{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,1fr)}.controls{gap:6px}.metrics b{font-size:17px}}
+</style>
+<header><svg width="33" height="33" viewBox="0 0 36 36" fill="none" stroke="#5be7bc" stroke-width="2.3"><circle cx="18" cy="18" r="15"/><path d="M14 10 26 18 14 26Z" fill="#5be7bc"/></svg><h1>楚河寻宝 · 比赛回放</h1><span class="tag" id="seed">载入中</span><span id="driver" class="muted"></span><span class="push muted" id="date"></span><span id="status" class="tag green"></span></header>
+<div id="err"></div><div id="metrics" class="metrics"></div>
+<main class="top">
+<section><h3>车载相机 <small id="dims"></small><span class="push green" id="phase"></span></h3>
+<img id="cam" alt="相机画面"><figcaption><span id="pose"></span><span class="push" id="delay"></span></figcaption><div id="vision"></div></section>
+<section><h3>赛场与轨迹 <small class="push" id="goal"></small></h3><canvas id="map" width="720" height="620"></canvas>
+<figcaption><span class="green">━ 实际</span><span class="blue">━ 估计</span><span class="yellow">┄ 规划</span><span id="drift" class="push"></span></figcaption></section>
+<section class="events"><h3>事件 <small id="count"></small><select id="filter" class="push"><option value="">全部</option><option value="warn">异常与停顿</option><option value="lamp">信标</option><option value="stage">阶段</option><option value="route">目标变更</option></select></h3>
+<div class="body"><div class="log" id="log"></div></div><figcaption>点击事件定位 · <button id="before">提前 2 秒播放</button><span class="push" id="flash"></span></figcaption></section>
+</main>
+<div class="transport">
+<div class="timeline"><canvas id="rail" width="1500" height="16"></canvas><input aria-label="回放时间轴" type="range" min="0" max="0" value="0" id="seek"></div>
+<div class="controls"><button id="play">播放</button><button id="prev" title="上一帧 ←">◀ 帧</button><button id="next" title="下一帧 →">帧 ▶</button><select aria-label="播放速度" id="rate"><option>0.25×</option><option>0.5×</option><option selected>1×</option><option>2×</option><option>4×</option></select><span id="clock" class="clock"></span><span class="muted" id="frame"></span><button class="push" id="warning">下一异常</button><button id="live">跟随实况</button><button id="export">导出 CSV</button></div></div>
+<div class="lower">
+<section><h3>底盘 · 四轮反馈 <small id="step"></small><select class="push" id="wheel"><option>左前 FL</option><option>右前 FR</option><option>左后 RL</option><option>右后 RR</option></select></h3>
+<div class="scroll"><table><thead><tr><th>车轮</th><th>目标 m/s</th><th>斜坡</th><th>反馈</th><th>电机</th><th>PWM</th><th>编码器</th></tr></thead><tbody id="wheels"></tbody></table></div>
+<canvas id="chart" width="940" height="160"></canvas><figcaption><span class="yellow">━ 斜坡给定</span><span class="green">━ 编码器反馈</span><span>最近 3 秒 · ±1.6 m/s</span><span class="push" id="rtt"></span></figcaption></section>
+<section><h3>信标过程 <small>仿真时间 / 秒</small><small class="push" id="mark"></small></h3>
+<div class="scroll"><table><thead><tr><th>格号</th><th>首次确认</th><th>首次访问</th><th>激活</th><th>按下</th><th>灭灯前暗灯</th><th>耗时</th></tr></thead><tbody id="lamps"></tbody></table></div>
+<h3 style="margin:13px 0 0">八向传感器 <small>TOF / cm · 绿条为红外强度</small></h3><div class="sensors" id="sensors"></div></section>
+</div>
+<div class="muted foot">空格播放或暂停，方向键逐帧，点击时间轴标记定位。绿色为阶段，蓝色为信标，橙色为待查事件。点击信标表格中的时间可跳转到对应画面，暂停回放不影响主窗口驾驶。<br>画面采用 JPEG 存档。实线真值、信标激活及判罚来自裁判，仅供复盘。分差是七段模板最优与次优代价差，越大越清晰，不代表概率。停顿和摆动为阈值筛查，可能是正常观察动作。</div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), put=(id,v)=>$(id).textContent=v,fmt=(v,d=2)=>v==null?'—':Number(v).toFixed(d);
+const frames=[],ticks=[],events=[],lamps=[],stages=['寻宝','夺宝','擒将','驶离','完成'],names=['FL','FR','RL','RR'],dirs=['前','右前','右','右后','后','左后','左','左前'],mint='#5be7bc',blue='#76b3ff',gold='#ffbf70',red='#ff817e';
+let h,idx=0,playing=false,follow=false,at=0,start=0,selected=-1,chosen=-1,loaded=0,initial=true,stopAt=null,stopMarked=false,turns=[],direction=0,waitUntil=0,lastRead={},historyLen=0;
+function event(k,label,i=frames.length-1){events.push({k,label,i,t:frames[i].t});}
+function ingest(f){
+ const p=frames.at(-1),i=frames.length;frames.push(f);
+ ticks.push(...f.ticks);f.end=ticks.length;
+ f.m=(p?.m||0)+(p?Math.hypot(p.x-f.x,p.z-f.z):0);
+ if(!p||p.phase!==f.phase)event('stage','进入'+stages[f.phase]+'阶段');
+ if(f.goal>=0&&p?.goal!==f.goal)event('route','目标格 '+f.goal+' · '+f.action);
+ if(f.collision>(p?.collision||0))event('warn','碰撞判罚');
+ if(p&&f.darkTotal>p.darkTotal)event('lamp','经过暗灯 · 本次 '+(f.pressed>p.pressed?f.darkLast:f.dark)+' 次');
+ if(f.violation>(p?.violation||0))event('warn','违规判罚');
+ if(f.read>=0){
+   let j=h.pads.indexOf(f.read);
+   if(j>=0&&lamps[j].first==null)lamps[j].first=f.t;
+   if(lastRead[f.read]!==f.digit){event('lamp','格 '+f.read+' 确认数字 '+f.digit);lastRead[f.read]=f.digit}
+   if(j<0||f.display[j]!==f.digit)event('warn','读数与当前显示不符 · 格 '+f.read+'，请复查切灯时刻');
+ }
+ f.seen.forEach((seen,j)=>{if(seen&&lamps[j].visit==null){lamps[j].visit=f.t;event('lamp','访问格 '+h.pads[j])}});
+ if(p&&p.pressed<f.pressed&&p.target>=0){
+   let a=lamps[p.target].runs.at(-1);
+   if(a){a.end=f.t;a.dark=f.darkLast}
+   event('lamp','按下格 '+h.pads[p.target]+' · 第 '+f.pressed+' 次 · 此前暗灯 '+(f.darkLast??'—'));
+ }
+ if(f.target>=0&&(p?.target!==f.target||p?.pressed!==f.pressed)){
+   lamps[f.target].runs.push({start:f.t});event('lamp','激活格 '+h.pads[f.target]);
+ }
+ if(f.phase<4&&f.speed<.025){
+   if(stopAt==null)stopAt=f.t;
+   if(!stopMarked&&f.t-stopAt>=.65){
+     let cause=f.cmd>.10?'有指令，轮速低':!f.localized&&h.driver.includes('OpenCV')?'尚未定位':f.action||'等待指令';
+     event('warn','低速 ≥0.65 s · '+cause);stopMarked=true;
+   }
+ }else{stopAt=null;stopMarked=false}
+ if(p){
+   let dp=f.pan-p.pan;
+   if(Math.abs(dp)>.32){
+     if(direction&&direction!==Math.sign(dp))turns.push(f.t);
+     direction=Math.sign(dp);
+   }
+   turns=turns.filter(t=>t>f.t-1.5);
+   if(turns.length>=4){event('warn','镜头 1.5 s 内反向 4 次');turns=[]}
+ }
+ if(f.visionMs>40&&f.t>waitUntil){event('warn','视觉往返 '+fmt(f.visionMs,1)+' ms');waitUntil=f.t+1}
+ if(f.ticks.some(q=>q.rtt>10)&&f.t>waitUntil){event('warn','底盘往返超过 10 ms');waitUntil=f.t+1}
+ f.swing=(p?.swing||0)+(p&&direction!==p.direction&&p.direction?1:0);f.direction=direction;
+}
+function raceState(meta){h=meta}
+function raceChunk(n,rows){if(n!==loaded)throw Error('分段顺序异常');rows.forEach(ingest);loaded++}
+function load(file){
+ return new Promise((ok,no)=>{
+  const s=document.createElement('script');s.src=file;
+  s.onload=()=>{s.remove();ok()};s.onerror=()=>{s.remove();no(Error('无法加载 '+file))};
+  document.head.appendChild(s);
+ });
+}
+async function poll(){
+ try{
+  await load('state.js?'+Date.now());
+  if(!h||h.version!==1)throw Error('未匹配到录像版本');
+  if(initial&&lamps.length===0)h.pads.forEach(()=>lamps.push({runs:[]}));
+  while(loaded<h.chunks){const n=loaded;await load('part'+n+'.js');if(loaded===n)throw Error('录像分段读取失败 '+n)}
+  if(!frames.length)throw Error('暂无录像帧');
+  let firstLoad=initial;
+  if(initial){follow=h.status==='live';initial=false;put('seed','地图 '+(h.mapId||h.seed));put('date',h.started);put('driver',h.driver);put('dims',h.width+' × '+h.height+' · '+h.fps+' fps')}
+  if(h.status==='fault'&&!events.some(e=>e.k==='fault'))event('fault','通信故障 · '+h.fault+' · 四轮制动');
+  if(h.status==='limit'&&!events.some(e=>e.label==='录制空间已达上限'))event('warn','录制空间已达上限');
+  if(h.status!=='live'||historyLen!==frames.length){
+   historyLen=frames.length;
+   $('seek').max=frames.length-1;
+   timeline();list();render(follow?frames.length-1:idx);
+  }
+  if(firstLoad&&location.hash.startsWith('#t='))jump(parseFloat(location.hash.slice(3))||0);
+  put('err','');
+  put('status',({done:'已完赛',live:'录制中',fault:'故障停车',reset:'已重开',exit:'已退出',limit:'达到上限',stopped:'已停录'})[h.status]||h.status);
+  $('status').className='tag '+(h.status==='fault'?'red':'green');
+  $('live').disabled=h.status!=='live';if(h.status!=='live'){follow=false;$('live').classList.remove('active');return}
+  setTimeout(poll,500);
+ }catch(e){put('err',e.message+' · 请保留完整录像目录');setTimeout(poll,3000)}
+}
+function timeline(){
+ let c=$('rail').getContext('2d');c.clearRect(0,0,1500,16);
+ for(let e of events){
+   if(e.k==='route')continue;
+   c.fillStyle=e.k==='stage'?mint:e.k==='lamp'?blue:gold;
+   c.fillRect(e.i*1494/Math.max(1,frames.length-1),e.k==='lamp'?7:1,e.k==='lamp'?3:6,15);
+ }
+}
+function list(){
+ let v=$('filter').value,box=$('log'),y=box.scrollTop;box.replaceChildren();selected=-1;
+ events.forEach((e,n)=>{
+  if(v&&e.k!==v&&!(e.k==='fault'&&v==='warn'))return;
+  let b=document.createElement('button');b.className='event '+({warn:'yellow',fault:'red',stage:'green',lamp:'blue'}[e.k]||'');
+  b.dataset.n=n;let span=document.createElement('span');span.textContent=fmt(e.t);b.append(span,document.createTextNode(e.label));
+  b.onclick=()=>{chosen=n;seek(e.i)};box.appendChild(b);
+ });
+ put('count',box.children.length+' 条');box.scrollTop=y;
+}
+function highlight(){
+ let n=-1,box=$('log');
+ for(let b of box.children)if(events[b.dataset.n].i<=idx)n=+b.dataset.n;
+ if(n===selected&&n!==-1)return;
+ selected=n;
+ for(let b of box.children){
+  let active=+b.dataset.n===n;
+  b.classList.toggle('current',active);b.classList.toggle('future',events[b.dataset.n].i>idx);
+  if(active&&(follow||playing))box.scrollTop=b.offsetTop-box.clientHeight/2;
+ }
+}
+function map(f){
+ let c=$('map').getContext('2d'),cell=h.cell,s=500/(9*cell),X=x=>360+x*s,Y=z=>310-z*s;
+ c.clearRect(0,0,720,620);c.lineCap='round';
+ function line(a,b,x,z,col,w=1){c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(X(a),Y(b));c.lineTo(X(x),Y(z));c.stroke()}
+ function disc(x,z,r,col){c.fillStyle=col;c.beginPath();c.arc(X(x),Y(z),r,0,7);c.fill()}
+ for(let i=-4;i<=4;i++)line(i*cell,-4.5*cell,i*cell,4.5*cell,'#31445a',2);
+ for(let i=-4.5;i<=4.5;i++)line(-4*cell,i*cell,4*cell,i*cell,'#31445a',2);
+ c.font='bold 17px Segoe UI';c.textAlign='center';
+ for(let j=0;j<f.stones.length;j+=2){
+  let x=f.stones[j],z=f.stones[j+1];disc(x,z,.1*s,j?'#9badbe':'#c57456');disc(x,z,.084*s,j?'#d2dfe8':'#ffb56e');
+  if(!j){c.fillStyle='#2d2024';c.fillText('将',X(x),Y(z)+6)}
+ }
+ h.pads.forEach((id,j)=>{
+   let x=(id%9-4)*cell,z=(Math.floor(id/9)-4.5)*cell;
+   disc(x,z,22,f.lit[j]?red:f.target===j?gold:f.seen[j]?mint:'#7b97bc');disc(x,z,18,'#102238');
+   c.fillStyle='white';c.fillText(id,X(x),Y(z)+6);
+ });
+ function trail(x,z,colour,local){
+   c.lineWidth=local?2.5:4;c.strokeStyle=colour;c.beginPath();
+   for(let i=0;i<=idx;i++){let p=frames[i];if(!local||p.localized)c.lineTo(X(p[x]),Y(p[z]))}
+   c.stroke();
+ }
+ trail('x','z',mint,false);trail('px','pz',blue,true);
+ let x=f.localized?f.px:f.x,z=f.localized?f.pz:f.z;
+ c.setLineDash([8,7]);for(let i=0;i<f.path.length;i+=2){line(x,z,f.path[i],f.path[i+1],gold,5);x=f.path[i];z=f.path[i+1]}c.setLineDash([]);
+ c.save();c.translate(X(f.x),Y(f.z));c.rotate(f.yaw*Math.PI/180);c.fillStyle=mint;c.fillRect(-17,-21,34,42);c.fillStyle='#102238';c.fillRect(-12,-12,24,25);c.fillStyle='#fff';c.fillRect(-6,-21,12,6);
+ c.rotate(f.pan*Math.PI/180);c.strokeStyle=gold;c.lineWidth=3;c.beginPath();c.moveTo(0,0);c.lineTo(0,-56);c.stroke();c.restore();
+ if(f.localized)disc(f.px,f.pz,6,blue);
+}
+function chart(f){
+ let c=$('chart').getContext('2d');c.clearRect(0,0,940,160);
+ c.fillStyle='#34465a';[30,80,130].forEach(y=>c.fillRect(0,y,940,1));
+ for(let key of ['reference','feedback']){
+  c.beginPath();c.strokeStyle=key==='reference'?gold:mint;c.lineWidth=3;
+  for(let i=Math.max(0,f.end-300);i<f.end;i++){
+   let q=ticks[i];c.lineTo(940-(f.t-q.t)*940/3,80-q.w[$('wheel').selectedIndex][key]*48);
+  }c.stroke()
+ }
+}
+function render(i){
+ if(!frames.length)return;
+ idx=Math.min(frames.length-1,Math.max(0,i));const f=frames[idx];
+ $('seek').value=idx;$('cam').src='data:image/jpeg;base64,'+f.image;
+ $('metrics').innerHTML=[['仿真时间',fmt(f.t)+' s'],['实际车速',fmt(f.speed)+' m/s'],['行程',fmt(f.m)+' m'],['已访问',f.visited+' / '+h.pads.length],['灭灯 / 累计暗灯',f.pressed+' / '+(f.darkTotal??'—')],['镜头反向',f.swing+' 次']].map(([k,v])=>'<div><small>'+k+'</small><b>'+v+'</b></div>').join('');
+ put('phase',stages[f.phase]);put('clock',fmt(f.t)+' / '+fmt(frames.at(-1).t)+' s');put('frame','帧 '+f.frame+' · '+(idx+1)+' / '+frames.length);
+ put('pose','航向 '+fmt(f.yaw,1)+'°　云台 '+fmt(f.pan%360,1)+'°　陀螺 '+fmt(f.gyro,1)+'°/s');
+ put('delay',f.visionMs>0?'视觉 '+fmt(f.visionMs)+' ms':'');put('goal','目标 '+(f.goal>=0?f.goal:'—')+' · 已知 '+f.known+' 格');
+ put('drift',f.localized?'偏差 '+fmt(Math.hypot(f.x-f.px,f.z-f.pz)*1000,1)+' mm':'尚无估计位姿');
+ put('mark','识别亮灯格 '+(f.red<0?'—':f.red)+' · 下号 '+(f.next<0?'—':f.next));
+ let obs=[];
+ for(let j=0;j<f.observations.length;j+=4){
+  let [node,digit,margin,lit]=f.observations.slice(j,j+4);
+  obs.push('格 '+node+(lit?' 亮':'')+(digit<0?' 无读数':' 读 '+digit+' · 分差 '+fmt(margin/100)));
+ }
+ put('vision',f.action+'　'+(f.read>=0?'✓ 格 '+f.read+' 确认 '+f.digit+'　':'')+obs.join(' / '));
+ let q=ticks[f.end-1];
+ $('wheels').innerHTML=q?q.w.map((w,j)=>'<tr><td>'+names[j]+'</td><td>'+fmt(w.target,3)+'</td><td class="yellow">'+fmt(w.reference,3)+'</td><td class="green">'+fmt(w.feedback,3)+'</td><td>'+fmt(w.motor,3)+'</td><td>'+w.pwm+'</td><td>'+w.ticks+'</td></tr>').join(''):'';
+ put('step',q?'控制步 '+q.seq:'暂无采样');put('rtt',q?'底盘 RTT '+fmt(q.rtt)+' ms':'');
+ let show=t=>t!=null&&t<=f.t?'<button data-seconds="'+t+'" title="跳转到该帧">'+fmt(t)+'</button>':'—';
+ function darkCell(r,f){
+  const done=r.end!=null&&r.end<=f.t;
+  const n=done?r.dark:r.start!=null&&f.phase===1?f.dark:null;
+  return n==null?'—':'<span style="color:'+(n>=2?red:n===1?gold:mint)+'">'+n+(done?'':' *')+'</span>';
+ }
+ $('lamps').innerHTML=lamps.map((a,j)=>{
+   let rs=a.runs.filter(r=>r.start<=f.t);if(!rs.length)rs=[{}];
+   return rs.map(r=>'<tr><td class="'+(f.target===j?'yellow':'')+'">'+h.pads[j]+'</td><td>'+show(a.first)+'</td><td>'+show(a.visit)+'</td><td>'+show(r.start)+'</td><td>'+show(r.end)+'</td><td>'+darkCell(r,f)+'</td><td>'+(r.start==null?'—':fmt(Math.min(f.t,r.end??Infinity)-r.start))+'</td></tr>').join('');
+ }).join('');
+ $('sensors').innerHTML=f.ir.map((a,j)=>'<div title="红外 '+fmt(a,3)+'"><small>'+dirs[j]+'</small>　'+fmt(f.tof[j]*100,1)+'<i style="width:'+a*100+'%"></i></div>').join('');
+ put('flash',idx===frames.length-1&&h.status==='fault'?'故障停车 · 上帧数据':f.phase===4?'成绩 '+fmt(f.score)+' s':'碰撞 '+f.collision+' · 违规 '+f.violation);
+ $('live').classList.toggle('active',follow);map(f);chart(f);highlight();
+}
+function seek(i){playing=follow=false;put('play','播放');render(i)}
+function jump(t){
+ let at=frames.findIndex(f=>f.t>=t-.00001);
+ seek(at<0?frames.length-1:at);
+ const box=$('log'),b=box.querySelector('.current');if(b)box.scrollTop=b.offsetTop-box.clientHeight/2;
+ chosen=selected;
+}
+$('lamps').onclick=e=>{if(e.target.dataset.seconds)jump(+e.target.dataset.seconds)};
+function toggle(){
+ if(!frames.length)return;
+ if(playing){seek(idx);return}
+ if(idx===frames.length-1)seek(0);
+ playing=true;follow=false;$('live').classList.remove('active');put('play','暂停');
+ start=performance.now();at=frames[idx].t;
+}
+function loop(time){
+ if(playing){
+  at+=Math.max(0,time-start)*parseFloat($('rate').value)/1000;start=time;
+  let i=idx;while(i+1<frames.length&&frames[i+1].t<=at)i++;
+  if(i!==idx)render(i);
+  if(i===frames.length-1)seek(i);
+ }
+ requestAnimationFrame(loop)
+}
+$('play').onclick=toggle;$('seek').oninput=e=>seek(+e.target.value);$('prev').onclick=()=>seek(idx-1);$('next').onclick=()=>seek(idx+1);
+$('live').onclick=()=>{seek(frames.length-1);follow=true;render(idx)};
+$('filter').onchange=()=>{list();highlight()};$('wheel').onchange=()=>render(idx);
+$('warning').onclick=()=>{
+ let a=events.filter(e=>['warn','fault'].includes(e.k));let e=a.find(e=>e.i>idx)||a[0];
+ if(e){chosen=events.indexOf(e);$('filter').value='warn';list();seek(e.i);$('log').querySelector('.current')?.scrollIntoView({block:'nearest'})}
+ else put('flash','暂无异常');
+};
+$('before').onclick=()=>{
+ let e=events[chosen>=0&&events[chosen].i===idx?chosen:selected];if(!e)return;
+ let i=e.i;while(i>0&&frames[i].t>e.t-2)i--;seek(i);toggle();
+};
+$('rail').onclick=e=>{if(!events.length)return;let i=e.offsetX/$('rail').clientWidth*(frames.length-1),a=events.filter(r=>r.k!=='route');let pick=a.reduce((x,y)=>Math.abs(y.i-i)<Math.abs(x.i-i)?y:x);chosen=events.indexOf(pick);seek(pick.i)};
+document.onkeydown=e=>{
+ if(e.target.matches('select')||!['Space','ArrowLeft','ArrowRight'].includes(e.code))return;
+ e.preventDefault();if(e.code==='Space')toggle();else seek(idx+(e.code==='ArrowLeft'?-1:1));
+};
+$('export').onclick=()=>{
+ let csv=['frame,camera_s,step,step_s,wheel,goal,ramp,feedback,motor,pwm,ticks,rtt_ms,x,z,estimated_x,estimated_z,heading,pan,phase,goal_node,confirmed_node,digit,cv_ms,pressed,collisions,violations,dark_pending,dark_last,dark_total'];
+ for(let f of frames)for(let q of f.ticks)q.w.forEach((w,j)=>csv.push([f.frame,f.t,q.seq,q.t,names[j],w.target,w.reference,w.feedback,w.motor,w.pwm,w.ticks,q.rtt,f.x,f.z,f.localized?f.px:'',f.localized?f.pz:'',f.yaw,f.pan,f.phase,f.goal,f.read,f.digit,f.visionMs,f.pressed,f.collision,f.violation,f.dark,f.darkLast>=0?f.darkLast:'',f.darkTotal].join(',')));
+ let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv.join('\r\n')],{type:'text/csv'}));a.download='ChuHe-'+(h.mapId||h.seed)+'-replay.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+};
+poll();requestAnimationFrame(loop);
+</script></html>

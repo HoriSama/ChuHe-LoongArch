@@ -1,0 +1,54 @@
+{
+  "frame": 53,
+  "time_s": 2.08,
+  "width": 640,
+  "height": 480,
+  "format": "RGB8",
+  "vfov_deg": 62.0,
+  "pitch_deg": 22.0,
+  "camera_m": [
+    0.0,
+    0.14,
+    0.073
+  ],
+  "yaw_deg": 0.0,
+  "gyro_dps": 0.0,
+  "enc": [
+    604,
+    604,
+    604,
+    604
+  ],
+  "ir": [
+    1.0,
+    0.52958,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.52968
+  ],
+  "tof_m": [
+    1.5,
+    0.147,
+    0.3164,
+    1.5,
+    0.2921,
+    1.5,
+    0.3164,
+    0.8542
+  ],
+  "optics": false,
+  "inverse_k1": 0.0,
+  "vignette": 0.0,
+  "grain": 0.0,
+  "camera_pan_deg": 0.0,
+  "remote_active": true,
+  "pan_control": true,
+  "cell_m": 0.25,
+  "disc_m": 0.2,
+  "exposure": 1.0,
+  "flash_hz": 2.5,
+  "show_next": true
+}
