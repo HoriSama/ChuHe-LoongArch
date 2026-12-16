@@ -21,7 +21,7 @@ def sample(seed,n):
 def read(path):
  with path.open(encoding="utf-8-sig",newline="") as f:return list(csv.DictReader(f))
 
-def geometry(out,ids,jobs):
+def geometry(out,ids,jobs,control=None):
  mono=MONO
  exe=out/"StressGeometry.exe"
  run=[str(mono/"bin/mono.exe")]
@@ -32,8 +32,13 @@ def geometry(out,ids,jobs):
   folder.mkdir()
   sub=ids[i::jobs]
   (folder/"maps.txt").write_text("\n".join(sub),encoding="ascii")
-  subprocess.run(run+[exe,folder],check=True,env=ENV)
+  env=dict(ENV)
+  if control:
+   env["CHUHE_TEST_CONTROL"]=str(control)
+   if i==0:env["CHUHE_TEST_PREVIEW"]=str(out/"live.txt")
+  subprocess.run(run+[exe,folder],check=True,env=env)
   rows=read(folder/"geometry.csv")
+  if control and Path(str(control)+".stop").exists():sub=sub[:len(rows)]
   if [r["map"] for r in rows]!=sub:raise RuntimeError("missing geometry results")
   for r in rows:r["folder"]=folder.name
   return rows
@@ -53,12 +58,13 @@ def evaluate(row,pose,audit):
  if int(pose["samples"])<1:reasons.append("pose")
  return "+".join(reasons) or "done"
 
-def launch(out,ids,inject=False):
+def launch(out,ids,inject=False,preview=False):
  special=ids[0].startswith("A")
  seeds=[x.lstrip("A") for x in ids]
  assert all(x.startswith("A")==special for x in ids)
  env=dict(ENV,CHUHE_STRESS_SEEDS=",".join(seeds),CHUHE_N=str(len(ids)),CHUHE_SEED=seeds[0],
           CHUHE_KING="cycle" if special else "",CHUHE_TRACE_SEED="all",CHUHE_NAV="v36")
+ if preview:env["CHUHE_TEST_PREVIEW"]=str(out/"live.txt")
  if inject:env["CHUHE_STRESS_INJECT"]="timeout"
  log=out/(ids[0]+".log")
  print("START",*ids,flush=True)

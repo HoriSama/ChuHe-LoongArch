@@ -87,7 +87,7 @@ def evidence():
     for test in ('unit','suite','demo','crc','raw','tiles','report-view','replay-view'):
         paths.append(logs/'RGB-1797405586785'/(test+'.log'))
     stress=logs/'Stress316'
-    for name in ('suite','targeted','final','1797430383671044000','1797430449910962100'):
+    for name in ('suite','targeted','final','1797430383671044000','1797430449910962100','1797432896751634000'):
         run=stress/name
         summary=json.loads((run/'summary.json').read_text(encoding='utf8'))
         if not summary['complete'] or (name!='suite' and summary['failures']):
@@ -99,6 +99,7 @@ def evidence():
         for batch in {r['batch'] for r in board}:
             if not re.fullmatch(r'[0-9]{8}_[0-9]{6}_[0-9]{7}',batch):raise ValueError(batch)
             paths+=files(caps/'Batch'/batch)
+    paths.append(logs/'unit3161.log')
     paths.append(logs/'cvbuild-1797429177440820400.txt')
     for test in ('nav','king','guest','unit','view-board','view-geometry','view-before','view-final','capture2','longest'):
         paths.append(stress/(test+'.log'))

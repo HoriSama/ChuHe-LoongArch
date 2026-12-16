@@ -13,6 +13,11 @@ class StressGeometry {
         using(var log=new StreamWriter(Path.Combine(root,"geometry.csv"),false,Encoding.UTF8){AutoFlush=true}){
             log.WriteLine("map,king,status,phase,elapsed,pressed,collisions,violations,score,dark");
             foreach(string id in File.ReadAllLines(Path.Combine(root,"maps.txt"))){
+                string control=Environment.GetEnvironmentVariable("CHUHE_TEST_CONTROL");
+                if(control!=null){
+                    while(File.Exists(control+".pause")&&!File.Exists(control+".stop"))System.Threading.Thread.Sleep(100);
+                    if(File.Exists(control+".stop"))break;
+                }
                 bool special=id.StartsWith("A");
                 int seed=int.Parse(id.TrimStart('A'));
                 Trial t=null;
@@ -43,6 +48,7 @@ class StressGeometry {
                     path.AppendLine("time,phase,x,z,pan,goal,action,visited,pressed,dark,collisions,violations");
                     for(int i=0;i<9000&&s.phase!=Phase.Done;i++){
                         t.Tick();
+                        if(control!=null&&(i%1500==0||s.phase==Phase.Done))TestPreview.Send(t);
                         if(i%25==0||s.phase==Phase.Done)
                             path.AppendLine($"{s.clock:F2},{s.phase},{s.car.x:F4},{s.car.z:F4},{s.pan:F1},{t.nav.goal},{t.nav.action},{s.visited},{s.index},{s.dark},{s.collisions},{s.violations}");
                     }

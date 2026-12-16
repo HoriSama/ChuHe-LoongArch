@@ -1,6 +1,6 @@
 # 楚河寻宝 · 龙芯智能车联合仿真
 
-**v3.16.0**　第二十二届全国大学生智能汽车竞赛项目　|　Windows · Unity · QEMU LoongArch Linux · C++17
+**v3.16.1**　第二十二届全国大学生智能汽车竞赛项目　|　Windows · Unity · QEMU LoongArch Linux · C++17
 
 在没有实体车和龙芯开发板的情况下，使用车载相机、四轮编码器、IMU、红外和测距观测进行完整比赛。Unity 模拟赛场和麦克纳姆轮小车，QEMU 中的 LA464 执行整帧图像处理、视觉识别、定位、建图、寻路、任务调度和四轮控制。Unity 负责相机渲染、无损传输、物理仿真、独立评分与通信故障保护。定位和规划接口不读取裁判的真实坐标。
 
@@ -12,7 +12,7 @@
 2. 按安装说明准备 Windows 上的 Python 和 QEMU，运行 Verify.cmd。
 3. 双击 [StartDualLoongCV.cmd](ChuHeOpenCV/StartDualLoongCV.cmd)，等待连接后按 **5**。按 **F4** 批测，**F8** 看回放，**F10** 请求重定位。
 4. 按 **F1** 点击成像按钮切换干扰。也可直接使用 [StartMixedCamera.cmd](ChuHeOpenCV/StartMixedCamera.cmd)。
-5. 退出主程序后双击 [TestStress.cmd](ChuHeOpenCV/TestStress.cmd) 自动抽取普通图和 A 系列。打开 Logs/Stress316 下最新目录的 index.html 查看失败现场。
+5. 退出主程序后双击 [TestStress.cmd](ChuHeOpenCV/TestStress.cmd) 打开控制中心。选择系列、模式和数量，点击“开始测试”。在“历史与复测”查看失败现场和对比记录。
 
 ## 目录
 

@@ -28,7 +28,7 @@ v3.15 默认自动选择无损图像编码。日常使用仍然双击 StartDualL
 
 ## 随机地图压力测试
 
-退出比赛后双击 TestStress.cmd，脚本会显示几何场数、龙芯场数与报告路径。在 Logs/Stress316 新生成的目录打开 index.html，可筛选“仅失败”并点击“现场”。复测指定地图可用 `TestStress.cmd --maps 361767927 A363320080`。用 `TestStress.cmd --retry Logs/Stress316/suite` 按原测试层复测本版发现的六张图。旧记录会保留，详见[压力测试说明](ChuHeOpenCV/Stress.md)。
+退出比赛后双击 TestStress.cmd，进入控制中心。混合模式的场数按每个系列分别计算，填 100 即普通图和 A 系列各 100 张。点“开始测试”才会运行。暂停、停止会等待当前图结束。可在“历史与复测”中选择记录重跑，也可按 Ctrl 选两条记录比较通过率。在 Logs/Stress316 新生成的目录打开 index.html，可筛选“仅失败”并点击“现场”。复测指定地图可用 `TestStress.cmd --maps 361767927 A363320080`。用 `TestStress.cmd --retry Logs/Stress316/suite` 按原测试层复测本版发现的六张图。旧记录会保留，详见[压力测试说明](ChuHeOpenCV/Stress.md)。
 
 ## 推荐实验
 

@@ -8,6 +8,21 @@ using static System.Math;
 
 namespace ChuHe
 {
+    // Sparse one-way referee feed, enabled only by the desktop test runner.
+    public static class TestPreview {
+        static readonly string output=Environment.GetEnvironmentVariable("CHUHE_TEST_PREVIEW");
+        public static void Send(Trial t){
+            if(string.IsNullOrEmpty(output))return;
+            var s=t.s;
+            string Point(V v)=>FormattableString.Invariant($"{v.x:F3},{v.z:F3}");
+            try{
+                var line=FormattableString.Invariant($"{t.MapId}|{s.clock:F2}|{s.phase}|{s.index}|{Point(s.car)}|")+
+                    string.Join(" ",Array.ConvertAll(s.stones,x=>Point(x.pos)))+"|"+
+                    string.Join(" ",Array.ConvertAll(s.discs,x=>Point(x.pos)+","+x.id))+"|"+t.nav.action;
+                File.WriteAllText(output,line);
+            }catch(IOException){} // a reader may be sampling this frame
+        }
+    }
     public interface IBatchCamera:IDisposable
     {
         void Capture(World world,byte[] sensorRgb);
@@ -419,6 +434,7 @@ namespace ChuHe
                     }
                 }
                 lane.capture?.Record(lane);
+                if(lane.capture!=null&&lane.frame%5==1)TestPreview.Send(t);
             }else{
                 lane.since=elapsed;lane.waiting=true;
                 lane.cv.channel.Publish(lane.rgb,v.Json(c),true);
