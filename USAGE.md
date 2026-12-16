@@ -26,6 +26,10 @@ v3.15 默认自动选择无损图像编码。日常使用仍然双击 StartDualL
 
 退出仿真后双击 TestImaging.cmd，按场景自动启动六场 317 号比赛。打开 Logs/Imaging-*/index.html 核对完赛、补偿和确认读数。详见[相机测试说明](ChuHeOpenCV/Imaging.md)。
 
+## 随机地图压力测试
+
+退出比赛后双击 TestStress.cmd，脚本会显示几何场数、龙芯场数与报告路径。在 Logs/Stress316 新生成的目录打开 index.html，可筛选“仅失败”并点击“现场”。复测指定地图可用 `TestStress.cmd --maps 361767927 A363320080`。用 `TestStress.cmd --retry Logs/Stress316/suite` 按原测试层复测本版发现的六张图。旧记录会保留，详见[压力测试说明](ChuHeOpenCV/Stress.md)。
+
 ## 推荐实验
 
 使用 StartDarkTransit.cmd 打开 317 号地图。寻宝与擒将可以连续经过暗灯。夺宝期间每次灭灯后只允许经过一盏暗灯，直到下次灭灯。重定位时保留已用额度。DemoRecovery.cmd 是人为注入故障的演示。

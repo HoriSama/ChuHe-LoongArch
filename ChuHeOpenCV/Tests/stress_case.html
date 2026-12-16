@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>楚河寻宝 · 异常现场</title>
+<style>
+body{background:#122533;color:#f5f7fb;font:16px system-ui;max-width:1220px;width:94%;margin:2% auto}
+main{display:grid;grid-template-columns:1.25fr 1fr;gap:20px}
+@media(max-width:800px){main{display:block}}
+canvas,input{width:100%;display:block;accent-color:#4bd1c1}
+aside,section{padding:18px;border-radius:10px;background:#203644}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.7 monospace}
+a,b{color:#65ddd0}a{margin-right:16px}em{color:#ffc35d;font-style:normal}
+button{background:#305366;color:white;border:none;border-radius:5px;padding:9px;cursor:pointer}
+</style>
+<header><b>CHUHE　/　异常现场</b><h1 id="heading"></h1></header>
+<main>
+<section><canvas id="field" width="680" height="690"></canvas>
+<p><b>裁判轨迹</b>　<span id="legend"><em>主控估计</em>　</span>白子与信标按初始位置绘制</p>
+<input type="range" id="scrub" min="0" aria-label="时间">
+<p><button id="back">前一帧</button> <button id="forward">后一帧</button> <button id="jump">回到异常</button>　<span id="when"></span></p></section>
+<aside><div id="photo"><b>首次异常时的相机帧（固定）</b><canvas id="camera"></canvas></div>
+<pre id="info"></pre>
+<a href="trace.csv">轨迹</a><a href="layout.txt">初始布局</a><span id="links"><a href="decisions.csv">决策</a><a href="end.txt">终局</a></span>
+</aside></main>
+<script>
+const [row,layout,frames,rgb]=/*CASE*/;
+const $=id=>document.getElementById(id),c=$('field').getContext('2d');
+const board=row.layer==='board',slider=$('scrub'),first=layout.first||row.status;
+$('heading').textContent='地图 '+row.map+'　'+first;
+$('legend').hidden=$('links').hidden=!board;$('photo').hidden=!rgb;
+if(rgb){
+ const img=$('camera'),bin=atob(rgb);img.width=640;img.height=480;
+ const ctx=img.getContext('2d'),pixels=ctx.createImageData(640,480);
+ for(let i=0,j=0;i<bin.length;i+=3,j+=4){
+  pixels.data[j]=bin.charCodeAt(i);pixels.data[j+1]=bin.charCodeAt(i+1);
+  pixels.data[j+2]=bin.charCodeAt(i+2);pixels.data[j+3]=255
+ }
+ ctx.putImageData(pixels,0,0);
+ if(bin.length&&!pixels.data.some((v,i)=>i%4!==3&&v>30))
+  $('photo').append('此帧为暗画面。可拖动时间轴查看离场前的位置。')
+}
+const X=x=>340+x*220,Z=z=>345-z*220;
+function dot(x,z,r,color,label){
+ c.beginPath();c.fillStyle=color;c.arc(X(x),Z(z),r,0,Math.PI*2);c.fill();
+ if(label){c.fillStyle='white';c.textAlign='center';c.font='bold 20px system-ui';c.fillText(label,X(x),Z(z)+7)}
+}
+function site(n,color,text){dot((n%9-4)*.25,(Math.floor(n/9)-4.5)*.25,19,color,text)}
+function draw(){
+ let n=+slider.value,f=frames[n];c.clearRect(0,0,680,690);
+ c.strokeStyle='#6c818c';c.lineWidth=2;c.strokeRect(X(-1.14),Z(1.265),2*1.14*220,2*1.265*220);
+ for(let i=0;i<90;i++)dot((i%9-4)*.25,(Math.floor(i/9)-4.5)*.25,2,'#76929e');
+ (layout.stones_king_first||layout.stones).split(' ').forEach((j,i)=>{if(i||!board)site(+j,i?'#b6c8cf':'#09151f',i?'':'将')});
+ for(const pair of layout.beacons.split(' ')){let [j,id]=pair.split('=');site(+j,'#a64456',id)}
+ c.lineWidth=3;c.strokeStyle='#65ddd0';c.beginPath();
+ for(let i=0;i<=n;i++)c.lineTo(X(frames[i].x),Z(frames[i].z));c.stroke();
+ function car(x,z,angle,color){
+  c.save();c.translate(X(x),Z(z));c.rotate(angle*Math.PI/180);c.strokeStyle=color;c.lineWidth=3;
+  c.strokeRect(-18.48,-21.78,36.96,43.56);c.restore()
+ }
+ car(f.x,f.z,f.heading||0,'#65ddd0');
+ let more='';
+ if(board){
+  car(f.est_x,f.est_z,f.est_heading,'#ffc35d');dot(f.king_x,f.king_z,17,'#0b1017','将');
+  more='\n位置偏差 '+(1000*Math.hypot(f.x-f.est_x,f.z-f.est_z)).toFixed(1)+' mm（发车定位前无效）\n编码器 '+f.ticks+'\nTOF (m) '+f.tof+'\n陀螺仪 '+f.gyro+' °/s'
+ }
+ $('when').textContent=f.time+' s　'+(n+1)+' / '+frames.length;
+ $('info').textContent=f.phase+'　'+f.action+'　目标格 '+f.goal+'\n车身中心 ('+f.x+', '+f.z+') m\n灭灯 '+f.pressed+'　当前暗灯 '+f.dark+'　碰撞 '+f.collisions+'　违例 '+f.violations+more
+}
+let mark=+(first.match(/frame=(\d+)/)||[])[1];
+let fault=frames.findIndex(f=>+f.frame===mark||+f.collisions>0||+f.violations>0);
+slider.max=frames.length-1;slider.oninput=draw;
+$('back').onclick=()=>{slider.stepDown();draw()};$('forward').onclick=()=>{slider.stepUp();draw()};
+$('jump').onclick=()=>{slider.value=fault<0?frames.length-1:fault;draw()};$('jump').click()
+</script></html>

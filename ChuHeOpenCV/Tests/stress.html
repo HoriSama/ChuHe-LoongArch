@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>楚河寻宝 · 随机地图压力测试</title>
+<style>
+body{margin:3% auto;width:94%;max-width:1180px;background:#f1f4f5;color:#162f3e;font:15px system-ui;font-variant-numeric:tabular-nums}
+h1{font-size:clamp(22px,4vw,32px);margin:10px 0}b{color:#087764}a{color:#07699e}small{color:#4c6577}
+section{display:flex;gap:12px;flex-wrap:wrap;margin:20px 0}
+article{background:white;padding:18px;flex:1;min-width:185px;border-top:4px solid #0d8979;border-radius:6px}
+strong{display:block;font-size:26px;line-height:1.8}
+.bad{color:#a72b13;border-color:#bd401b}
+input,select,button{padding:9px;border:1px solid #acc2ca;border-radius:5px;background:white;color:inherit}
+button{cursor:pointer}button:disabled{opacity:.45}
+nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:14px 0}
+table{background:white;width:100%;border-collapse:collapse;text-align:right;white-space:nowrap}
+th,td{padding:10px;border-bottom:1px solid #dbe6ec}th{color:#435b65;background:#e1ebee}
+td:first-child,th:first-child{text-align:left}tr:hover{background:#eff8fd}
+</style>
+<b>CHUHE　/　V3.16</b>
+<h1>随机地图压力测试</h1>
+<div id="meta"></div>
+<section id="cards"></section>
+<p>几何快测使用理想位姿。龙芯联仿使用 Unity 整帧相机和 QEMU LA464。用时为仿真秒数，计分在擒将前截止。暗灯列统计夺宝阶段经过的暗灯总数。</p>
+<nav><select id="tier" aria-label="测试"><option value="">全部测试</option><option value="board">龙芯联仿</option><option value="geometry">几何快测</option></select>
+<select id="family" aria-label="地图"><option value="">全部地图</option><option value="N">普通图</option><option value="A">A 系列</option></select>
+<select id="state" aria-label="状态"><option value="">所有结果</option><option value="fail">仅失败</option><option value="ok">通过</option></select>
+<input id="query" type="search" placeholder="输入编号，如 A363320080">
+<select id="order" aria-label="排序"><option>异常优先</option><option>用时最长</option><option>暗灯最多</option><option>定位偏差最大</option></select>
+<a href="results.csv">导出明细</a> · <a href="manifest.json">地图清单</a></nav>
+<div style="overflow:auto"><table><thead><tr><th>地图</th><th>测试</th><th>结果</th><th>用时</th><th>得分</th><th>暗灯</th><th>正确 / 误读</th><th>定位 RMSE ㎜</th><th>记录</th></tr></thead><tbody id="grid"></tbody></table></div>
+<nav><button id="prev">上一页</button><span id="count"></span><button id="next">下一页</button></nav>
+<script>
+const [info,data]=/*DATA*/;
+const el=id=>document.getElementById(id), ok=r=>r.status===(info.inject?'captured':'done');
+const label=k=>k.startsWith('board')?'龙芯联仿':'几何快测';
+el('meta').textContent=(info.inject?'超时留档自测 · 不计入完赛率':'随机种子 '+info.seed)+'　'+(info.complete?'已完成':'尚未完成')+'　异常 '+info.failures.length;
+for(const [k,g] of Object.entries(info.groups)){
+ let card=document.createElement('article');
+ if(g.passed<g.finished)card.className='bad';
+ card.innerHTML=label(k)+' · '+(k.endsWith('-A')?'A 系列':'普通图')+'<strong>'+g.passed+' / '+g.planned+'</strong><small>通过 / 计划　'+(k.startsWith('board')?'误读 '+g.wrong:'暗灯 '+g.dark)+'</small>';
+ el('cards').appendChild(card)
+}
+let page=0;
+function draw(){
+ const test=el('tier').value,series=el('family').value,status=el('state').value,key=el('query').value.toUpperCase().trim();
+ const items=data.filter(r=>(!test||test===r.layer)&&(!series||series===(r.map.startsWith('A')?'A':'N'))&&(!status||(status==='ok')===ok(r))&&r.map.includes(key));
+ const field=['','elapsed','dark','max_mm'][el('order').selectedIndex];
+ items.sort((a,b)=>field?Number(b[field]||0)-Number(a[field]||0):ok(a)-ok(b)||a.layer.localeCompare(b.layer));
+ const body=el('grid');body.replaceChildren();
+ for(const r of items.slice(page*40,page*40+40)){
+  let tr=body.insertRow();if(!ok(r))tr.className='bad';
+  for(const x of [r.map,label(r.layer),ok(r)?info.inject?'已留档':'通过':(['Exit','Push','Explore','Collect'].includes(r.status)?'超时 · '+r.status:r.status),r.elapsed,r.score,r.dark,r.matched?r.matched+' / '+r.wrong:null,r.rmse])tr.insertCell().textContent=x||'—';
+  let td=tr.insertCell(),a=document.createElement('a');
+  if(!ok(r)||info.inject){a.href=r.view||(r.layer==='board'?'failures/board/'+r.map+'/case.json':r.folder+'/failures/geometry/'+r.map+'/trace.csv');a.textContent='现场'}
+  else if(r.batch){a.href='../../../Build/Captures/Batch/'+r.batch+'/report.html';a.textContent='批次'}
+  else{a.href=r.folder+'/geometry.csv';a.textContent='明细'}
+  td.appendChild(a)
+ }
+ el('count').textContent=items.length+' 场　'+(page+1)+' / '+Math.max(1,Math.ceil(items.length/40));
+ el('prev').disabled=page===0;el('next').disabled=(page+1)*40>=items.length;
+}
+for(const input of document.querySelectorAll('select,input'))input.oninput=()=>{page=0;draw()};
+el('prev').onclick=()=>{page--;draw()};el('next').onclick=()=>{page++;draw()};draw()
+</script></html>

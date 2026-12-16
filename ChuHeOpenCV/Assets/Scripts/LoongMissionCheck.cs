@@ -6,7 +6,7 @@ namespace ChuHe {
             if(!pushing)return false;
             bool side=Abs(pushAxis.x)>.5;
             double limit=side?Max(1,4*map.cell+.14)+Trial.HalfW:4.5*map.cell+.14+Trial.HalfL;
-            return V.Dot(position,pushAxis)>limit+.05;
+            return V.Dot(position,pushAxis)>limit+(side?.13:.05);
         }
     }
     public sealed partial class VisionPilot {

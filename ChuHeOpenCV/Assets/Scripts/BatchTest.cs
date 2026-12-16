@@ -111,11 +111,52 @@ namespace ChuHe
         readonly string traceSeed=Environment.GetEnvironmentVariable("CHUHE_TRACE_SEED");
         readonly List<Lane> lanes=new List<Lane>();
         int launched,cursor;
+        int[] stressSeeds;
+        // Referee-only telemetry. Nothing here is available to the controller.
+        sealed class StressCapture
+        {
+            readonly string dir,layout;
+            readonly StringBuilder samples=new StringBuilder();
+            string reason;
+            static string Join(double[] values)=>string.Join(" ",Array.ConvertAll(values,x=>x.ToString("F5",CultureInfo.InvariantCulture)));
+            public StressCapture(string folder,Trial t){
+                dir=Path.Combine(folder,"failures",t.MapId);
+                var s=t.s;
+                layout="map="+t.MapId+"\nstart="+t.survey.Index(s.car)+"\nstones_king_first="+
+                    string.Join(" ",Array.ConvertAll(s.stones,p=>t.survey.Index(p.home)))+"\nbeacons="+
+                    string.Join(" ",Array.ConvertAll(s.discs,p=>t.survey.Index(p.pos)+"="+p.id));
+                samples.AppendLine("frame,time,phase,x,z,heading,est_x,est_z,est_heading,pan,gyro,ticks,ir,tof,action,goal,node,digit,read_at,pressed,dark,collisions,violations,king_x,king_z");
+            }
+            public void Record(Lane lane){
+                var t=lane.t;var s=t.s;var p=t.pilot;var v=lane.sample;
+                samples.AppendLine(FormattableString.Invariant($"{lane.frame},{s.clock:F2},{s.phase},{s.car.x:F5},{s.car.z:F5},{s.heading:F3},{p.pose.x:F5},{p.pose.z:F5},{p.heading:F3},{v.pan:F3},{v.gyro:F4},{string.Join(" ",v.ticks)},{Join(v.ir)},{Join(v.range)},{t.nav.action},{t.nav.goal},{p.readNode},{p.readDigit},{p.readAt:F3},{s.index},{s.dark},{s.collisions},{s.violations},{s.stones[0].pos.x:F5},{s.stones[0].pos.z:F5}"));
+                if(reason==null&&(lane.wrong>0||s.T3+s.T4>0))
+                    Save(lane,lane.wrong>0?"misread":"penalty");
+            }
+            public void Save(Lane lane,string failure=null){
+                var t=lane.t;var s=t.s;
+                if(reason==null){
+                    if(failure==null&&s.phase==Phase.Done&&s.index==s.discs.Length&&lane.matched>0&&lane.wrong+s.T3+s.T4==0)return;
+                    reason=(failure??(s.phase!=Phase.Done?"timeout":"audit"))+" frame="+lane.frame;
+                    Directory.CreateDirectory(dir);
+                    File.WriteAllText(Path.Combine(dir,"layout.txt"),layout+"\nfirst="+reason);
+                    if(lane.frame>0){
+                        using(var f=File.Create(Path.Combine(dir,"camera.ppm"))){
+                            var header=Encoding.ASCII.GetBytes($"P6\n{t.cfg.width} {t.cfg.HeightPx}\n255\n");
+                            f.Write(header,0,header.Length);f.Write(lane.rgb,0,lane.rgb.Length);
+                        }
+                    }
+                }
+                File.WriteAllText(Path.Combine(dir,"trace.csv"),samples.ToString());
+                File.WriteAllText(Path.Combine(dir,"end.txt"),FormattableString.Invariant($"time={s.clock:F2} phase={s.phase} sequence_indices={string.Join(" ",s.sequence??Array.Empty<int>())} matched={lane.matched} wrong={lane.wrong} T2={s.T2} T3={s.T3} T4={s.T4} {failure}"));
+            }
+        }
         // Each worker has at most one outstanding RGB frame. Physics advances
         // only when that frame's command has arrived. Other races can proceed.
         sealed class Lane
         {
             public Trial t;
+            public StressCapture capture;
             // Evaluation only. Use wheel counts on the same trajectory for an open-loop baseline.
             public V baseline;
             public double rawYaw,sumSq,rawSq,worst,yawSq;
@@ -175,9 +216,17 @@ namespace ChuHe
             lane.lostAt=-1;lane.stoppedFaults=0;lane.mapBeforeMove=null;
             lane.samples=lane.raceSamples=0;lane.raceSq=lane.raceRawSq=lane.raceMax=lane.sumSq=lane.rawSq=lane.worst=lane.yawSq=0;
             var cfg=config.Copy();
-            cfg.seed=first+launched++-1;
+            lane.capture=null;
+            cfg.seed=(stressSeeds==null?first+launched:stressSeeds[launched])-1;
+            launched++;
             var t=lane.t=new Trial(cfg){batchRun=true};
-            t.cameraFrames=true;t.FullDraw();
+            t.cameraFrames=true;
+            if(stressSeeds==null)t.FullDraw();
+            else{
+                t.FullDraw(cfg.seed+1);
+                audit?.Invoke("STRESS_START map="+t.MapId);
+                lane.capture=new StressCapture(folder,t);
+            }
             if(hardware)bindBoard(t);
             lane.world=new World(t);
             lane.explore=lane.collect=lane.metres=0;lane.ticks=lane.frame=lane.matched=lane.wrong=0;lane.waiting=false;lane.since=elapsed;
@@ -202,8 +251,18 @@ namespace ChuHe
             if(hardware){if(!python&&live.sim.visionLink!=null)driver="C++ OpenCV";driver+=" / LA464";suspended=live.sim;}
             cursor=launched=0;running=true;status="运行中";watch.Restart();
             try{
+                stressSeeds=null;
+                string list=Environment.GetEnvironmentVariable("CHUHE_STRESS_SEEDS");
+                if(!string.IsNullOrEmpty(list)){
+                    stressSeeds=Array.ConvertAll(list.Split(','),int.Parse);
+                    if(stressSeeds.Length!=planned||new HashSet<int>(stressSeeds).Count!=planned||
+                       Array.Exists(stressSeeds,x=>x<1||x>999999999)||driver!="C++ OpenCV / LA464")
+                        throw new ArgumentException("Invalid stress settings");
+                    if(Environment.GetEnvironmentVariable("CHUHE_STRESS_INJECT")=="timeout")timeout=1;
+                }
                 folder=Path.Combine(live.path,"Batch",DateTime.Now.ToString("yyyyMMdd_HHmmss_fffffff"));
                 Directory.CreateDirectory(folder);
+                if(stressSeeds!=null)audit?.Invoke("STRESS_FOLDER "+folder);
                 File.WriteAllText(Path.Combine(folder,"navigation.txt"),Navigator.Policy);
 #if UNITY_5_3_OR_NEWER
                 string settings=UnityEngine.JsonUtility.ToJson(config,true);
@@ -289,6 +348,7 @@ namespace ChuHe
                         audit?.Invoke($"NAV_SUMMARY seed={c.seed} guided={t.nav.guidedViews} extensions={t.nav.extensions} curves={t.nav.curves} plans={t.nav.revision} transit={t.nav.transitPlans} dark={t.nav.darkEntries}");
                     }
                     if(lane.cv==null)audit?.Invoke($"CV_AUDIT seed={c.seed} matched={lane.matched} wrong={lane.wrong}");
+                    lane.capture?.Save(lane);
                     if(launched<planned)Reset(lane);
                     else{lane.cv?.Dispose();lanes.Remove(lane);}
                     return;
@@ -358,6 +418,7 @@ namespace ChuHe
                         audit($"CV_MISMATCH seed={c.seed} frame={lane.frame} node={t.pilot.readNode} read={t.pilot.readDigit} expected={actual}");
                     }
                 }
+                lane.capture?.Record(lane);
             }else{
                 lane.since=elapsed;lane.waiting=true;
                 lane.cv.channel.Publish(lane.rgb,v.Json(c),true);
@@ -381,7 +442,12 @@ namespace ChuHe
                 }while(elapsed<end);
             }catch(Exception e){Fail(e);}
         }
-        void Fail(Exception e){error=e.Message;Finish("已中断");}
+        void Fail(Exception e){
+            error=e.Message;
+            try{foreach(var lane in lanes)lane.capture?.Save(lane,e.ToString());}
+            catch(Exception save){error+=" / "+save.Message;}
+            Finish("已中断");
+        }
         public void Stop(){if(running)Finish("已停止");}
         public void Dispose(){Stop();}
         void Finish(string message){

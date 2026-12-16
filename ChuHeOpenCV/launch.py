@@ -85,6 +85,15 @@ if loongcv:
  stats=[r for r in log.read_text(errors="replace").splitlines() if r.startswith("CV_STATS ")]
  print(*stats)
  if p.returncode or 'CV_EXIT' not in txt or 'CV_STOP' in log.read_text(errors="replace"):raise RuntimeError(log)
+ if series and os.environ.get("CHUHE_STRESS_INJECT")=="timeout" and os.environ.get("CHUHE_STRESS_SEEDS"):
+  # Deliberate stop at 1 s, before the launch scan commits any recognized landmarks.
+  u=log.read_text(errors="replace")
+  if (q.returncode or "CAR_EXIT=0" not in txt or "FUSION_STOP" in u or
+      "MISSION_EXIT events=125 ticks=100 images=25 " not in txt or
+      "RGB_EXIT frames=25 " not in txt or "RGB_STATS frames=25 " not in u):
+   raise RuntimeError("Unexpected capture-test termination")
+  print("STRESS_CUTOFF_100_TICKS")
+  sys.exit(0)
  if ('audit' in sys.argv or series or check) and not stats:raise RuntimeError("Missing guest recognition")
  if 'audit' in sys.argv or series or check:
   import re
@@ -200,7 +209,10 @@ elif series:
   print(mode,len(rows),result)
   seeds=sorted(int(r["seed"]) for r in rows)
   first=int(os.environ.get("CHUHE_SEED",43))
-  if seeds!=list(range(first,first+int(os.environ.get("CHUHE_N",6)))):raise RuntimeError("Missing seeds")
+  custom=os.environ.get("CHUHE_STRESS_SEEDS")
+  count=int(os.environ.get("CHUHE_N",6))
+  expected=sorted(map(int,custom.split(","))) if custom else list(range(first,first+count))
+  if len(seeds)!=count or seeds!=expected:raise RuntimeError("Missing seeds")
   for r in rows:
    print(r['seed'],r['status'],r['elapsed_s'],r['score_s'],flush=True)
    if r['status']!='done' or r['presses']!=r['beacons'] or any(float(r[k]) for k in ('T2','T3','T4')):raise RuntimeError(result)

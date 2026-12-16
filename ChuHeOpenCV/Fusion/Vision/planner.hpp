@@ -193,10 +193,10 @@ struct Planner {
         V n=centres.unit();
         return gap>=2*(abs(n.x)*halfWidth+abs(n.z)*halfLength+margin);
     }
-    bool Clear(V a,V b,int from,int to,bool strict=false,int via=-1){
+    bool Clear(V a,V b,int from,int to,bool strict=false,int via=-1,double margin=0){
         // Obstacles are 100 mm radius. Even the narrow side of this car
         // cannot fit in a prohibited <=50 mm slot. Unknown cells are solid.
-        double buffer=min(strict?.011:.006,max(0.,map.cell-halfL-.1005));
+        double buffer=min((strict?.011:.006)+margin,max(0.,map.cell-halfL-.1005));
         for(int j=0;j<90;j++){
             int k=map.kind[j];
             if(k==mapping::Floor)continue;
@@ -205,7 +205,7 @@ struct Planner {
             if(p.x<min(a.x,b.x)-.25||p.x>max(a.x,b.x)+.25||
                p.z<min(a.z,b.z)-.25||p.z>max(a.z,b.z)+.25)continue;
             if(k==mapping::Beacon){
-                if(Gap(a,b,p)<.153)return false;
+                if(Gap(a,b,p)<.153+margin)return false;
             }else if(SweepGap(a,b,p)<.1+buffer)return false;
         }
         return true;
@@ -577,6 +577,13 @@ struct Planner {
             action=Action::DepartEarly;revision++;
         }
     }
+    // Match Navigator.CanRedirect. Bound lateral drift during a moving retarget.
+    bool CanRedirect(V target,int index){
+        double alignment=dot((path[0]-here).unit(),(target-here).unit());
+        if(alignment<=(TightPitch() ? .985 : .65))return false;
+        double margin=min(.038,max(0.,1-alignment*alignment)/6.4);
+        return Clear(here,target,map.index(here),index,true,-1,margin);
+    }
     void Drive(V pose,double heading,int stage,int accepted,double period,V infrared){
         clock+=stepTime;here=pose;yaw=heading;velocity=V{};turn=0;
         if(stage!=last||accepted!=passes){
@@ -600,8 +607,7 @@ struct Planner {
         // When an optical pulse has already confirmed the target, an
         // aligned approach need not stop at the inspection waypoint.
         if(path.size()>0&&(!TightPitch()||path.size()==1)&&stage==mapping::Collect&&red()>=0&&goal!=red()&&
-           dot((path[0]-here).unit(),(nodes[red()]-here).unit())>(TightPitch() ? .985 : .65)&&
-           Clear(here,nodes[red()],map.index(here),red(),true)){
+           CanRedirect(nodes[red()],red())){
             goal=red();path.clear();path.push_back(nodes[goal]);onArrival=-1;action=Action::ApproachLit;revision++;
         }
         if(path.size()>0){
@@ -742,6 +748,14 @@ inline void tests(){
     Planner boxed(t);
     boxed.Drive(t.point(12),0,mapping::Push,2,.4,{});
     require(!boxed.pushing);
+    Tracker bend;
+    bend.cell=.25;
+    for(int j=0;j<90;j++)bend.note(j,j==4?mapping::Black:mapping::Floor,0);
+    Planner corner(bend);
+    corner.here={.425,-1.126};
+    corner.path.push_back(bend.point(5));
+    require(corner.Clear(corner.here,bend.point(36),6,36,true));
+    require(!corner.CanRedirect(bend.point(36),36));
     puts("PLAN_UNIT_PASS explore diagonal clearance one-dark two-dark recovery side-push blocked");
 }
 } // namespace navigation

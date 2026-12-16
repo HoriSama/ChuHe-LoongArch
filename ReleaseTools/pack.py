@@ -1,6 +1,6 @@
 """Create reproducible set of private release assets from tracked files and explicit build products."""
 from pathlib import Path
-import csv,hashlib,os,re,sys,subprocess as sp,zipfile
+import csv,hashlib,json,os,re,sys,subprocess as sp,zipfile
 os.chdir(Path(__file__).resolve().parents[1])
 version=Path("VERSION").read_text().strip()
 if not re.fullmatch(r'v\d+\.\d+\.\d+',version):raise ValueError(version)
@@ -86,6 +86,22 @@ def evidence():
         paths+=files(caps/'Batch'/batch)
     for test in ('unit','suite','demo','crc','raw','tiles','report-view','replay-view'):
         paths.append(logs/'RGB-1797405586785'/(test+'.log'))
+    stress=logs/'Stress316'
+    for name in ('suite','targeted','final','1797430383671044000','1797430449910962100'):
+        run=stress/name
+        summary=json.loads((run/'summary.json').read_text(encoding='utf8'))
+        if not summary['complete'] or (name!='suite' and summary['failures']):
+            raise ValueError('Incomplete stress evidence '+name)
+        paths.extend(p for p in files(run) if p.suffix in {'.log','.html','.json','.csv','.txt','.ppm'})
+        with (run/'results.csv').open(encoding='utf-8-sig',newline='') as fp:
+            board=[r for r in csv.DictReader(fp) if r['layer']=='board']
+        stamps.update(r['stamp'] for r in board)
+        for batch in {r['batch'] for r in board}:
+            if not re.fullmatch(r'[0-9]{8}_[0-9]{6}_[0-9]{7}',batch):raise ValueError(batch)
+            paths+=files(caps/'Batch'/batch)
+    paths.append(logs/'cvbuild-1797429177440820400.txt')
+    for test in ('nav','king','guest','unit','view-board','view-geometry','view-before','view-final','capture2','longest'):
+        paths.append(stress/(test+'.log'))
     for s in stamps:
         for tag in ('Loong','Unity'):paths+=files(logs/(tag+'-'+s+'.txt'))
     paths+=[logs/'cvbuild-1797396660589792600.txt']

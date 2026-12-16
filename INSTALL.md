@@ -2,7 +2,9 @@
 
 ## 运行版
 
-v3.15.0 的 Unity 播放器和视觉虚拟盘需要成套使用。新编码复用消息 96，旧版接收器无法解析索引帧。无需更新 QEMU 或安装图像压缩库。整帧模式复用原有通信端口，OpenCV 已包含在客机中。成像模拟不需要额外插件或模型。首次运行请核对日志中的 RGB_LINK LA464 RGB24 和 RGB_STATS。
+使用同一版本的 Source 和 Runtime。地图压力测试的龙芯层只需要原有运行环境。几何快测另需 Unity 2022.3.62f3 自带的编译器。默认查找 `C:\Program Files\Unity\Hub\Editor\2022.3.62f3\Editor\Data\MonoBleedingEdge`，可在当前终端用 CHUHE_MONO 指向其他安装位置的 MonoBleedingEdge。脚本不会安装依赖。未检测到编译器时双击 TestStress.cmd 会仅运行龙芯层。显式指定 --geometry 0 也可单独运行这一层。
+
+v3.16.0 的 Unity 播放器和视觉虚拟盘需要成套使用。新编码复用消息 96，旧版接收器无法解析索引帧。无需更新 QEMU 或安装图像压缩库。整帧模式复用原有通信端口，OpenCV 已包含在客机中。成像模拟不需要额外插件或模型。首次运行请核对日志中的 RGB_LINK LA464 RGB24 和 RGB_STATS。
 
 在 Windows x64 使用短路径，例如 D:\ChuHe。建议预留 5 GB 以上磁盘空间，另为历史回放预留空间。当前脚本按以下环境配置。
 

@@ -130,7 +130,9 @@ struct Lane {
                     bool side=std::abs(p->pushAxis.x)>.5;
                     double edge=side?t.width():t.height();
                     if(t.out.phase==mapping::Push&&pos>edge)t.out.phase=mapping::Exit;
-                    else if(t.out.phase==mapping::Exit&&pos>edge+(side?.084:.099)+.05)
+                    // Lateral pushes can accumulate >75 mm encoder overrun under load.
+                    // Keep driving until the estimated trailing edge clears that uncertainty.
+                    else if(t.out.phase==mapping::Exit&&pos>edge+(side?.084+.13:.099+.05))
                         t.out.phase=mapping::Done;
                 }
             }
@@ -213,7 +215,8 @@ inline void tests(){
     t.out.phase=mapping::Push;l.sync(t);p.pushing=true;p.pushAxis={1,0};
     require(!l.request(t,p,Operator));
     t.s.pos={t.width()+.002,0};require(l.result(t,&p,localization::Motion).phase==mapping::Exit);
-    t.s.pos.x+=.2;require(l.result(t,&p,localization::Motion).phase==mapping::Done);
+    t.s.pos.x=t.width()+.146;require(l.result(t,&p,localization::Motion).phase==mapping::Exit);
+    t.s.pos.x=t.width()+.22;require(l.result(t,&p,localization::Motion).phase==mapping::Done);
     require(tick(16.05).action==Finished&&!l.canPlan);
     Tracker a;Planner b(a);Lane f;f.active=true;a.launched=true;
     f.event(a,b,Image,200,1,0,0,0,0,.066);

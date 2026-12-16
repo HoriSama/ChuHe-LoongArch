@@ -187,10 +187,10 @@ namespace ChuHe
             V n=centres.Unit;
             return gap>=2*(Abs(n.x)*halfWidth+Abs(n.z)*halfLength+margin);
         }
-        internal bool Clear(V a,V b,int from,int to,bool strict=false,int via=-1){
+        internal bool Clear(V a,V b,int from,int to,bool strict=false,int via=-1,double margin=0){
             // Obstacles are 100 mm radius. Even the narrow side of this car
             // cannot fit in a prohibited <=50 mm slot. Unknown cells are solid.
-            double buffer=Min(strict?.011:.006,Max(0,map.cell-Trial.HalfL-.1005));
+            double buffer=Min((strict?.011:.006)+margin,Max(0,map.cell-Trial.HalfL-.1005));
             for(int j=0;j<90;j++){
                 Feature k=map.kind[j];
                 if(k==Feature.Empty)continue;
@@ -199,7 +199,7 @@ namespace ChuHe
                 if(p.x<Min(a.x,b.x)-.25||p.x>Max(a.x,b.x)+.25||
                    p.z<Min(a.z,b.z)-.25||p.z>Max(a.z,b.z)+.25)continue;
                 if(k==Feature.Beacon){
-                    if(Gap(a,b,p)<.153)return false;
+                    if(Gap(a,b,p)<.153+margin)return false;
                 }else if(SweepGap(a,b,p)<.1+buffer)return false;
             }
             return true;
@@ -569,6 +569,14 @@ namespace ChuHe
                 action="连续复查";revision++;
             }
         }
+        // During an in-motion shortcut the old velocity decays at 3.2 m/s².
+        // Reserve lateral stopping distance in addition to straight-line clearance.
+        bool CanRedirect(V target,int index){
+            double alignment=V.Dot((path[0]-here).Unit,(target-here).Unit);
+            if(alignment<=(TightPitch ? .985 : vision ? .65 : .82))return false;
+            double margin=Min(.038,Max(0,1-alignment*alignment)/6.4);
+            return Clear(here,target,map.Index(here),index,true,-1,margin);
+        }
         public void Drive(V pose,double heading,Phase stage,int accepted,double period,V infrared){
             clock+=Trial.Step;here=pose;yaw=heading;velocity=new V();turn=0;
             if(stage!=last||accepted!=passes){
@@ -592,8 +600,7 @@ namespace ChuHe
             // When an optical pulse has already confirmed the target, an
             // aligned approach need not stop at the inspection waypoint.
             if(path.Count>0&&(!TightPitch||path.Count==1)&&stage==Phase.Collect&&map.red>=0&&(vision?goal!=map.red:map.red==onArrival)&&
-               V.Dot((path[0]-here).Unit,(nodes[map.red]-here).Unit)>(TightPitch ? .985 : vision ? .65 : .82)&&
-               Clear(here,nodes[map.red],map.Index(here),map.red,true)){
+               CanRedirect(nodes[map.red],map.red)){
                 goal=map.red;path.Clear();path.Add(nodes[goal]);onArrival=-1;action="接近亮灯";revision++;
             }
             if(path.Count>0){
