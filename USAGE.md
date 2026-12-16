@@ -1,6 +1,8 @@
 # 操作与开发
 
-在 ChuHeOpenCV 目录中双击 StartDualLoongCV.cmd。主窗查看比赛，副窗监测底盘。等待 Linux 和视觉链路就绪再发车。同一时刻只运行一个联仿实例。
+在 ChuHeOpenCV 目录中双击 StartDualLoongCV.cmd。默认启用[龙芯整帧图像处理](ChuHeOpenCV/FullRGB.md)。主窗查看比赛，副窗监测底盘。等待 Linux 和视觉链路就绪再发车。同一时刻只运行一个联仿实例。
+
+运行 TestFullRGB.cmd 会依次执行单测和 20 场联仿对照，请先退出主程序。结果位于 ChuHeOpenCV/Logs/MissionReport-*/rgb.csv。
 
 | 操作 | 作用 |
 | --- | --- |
@@ -17,7 +19,7 @@
 
 使用 StartDarkTransit.cmd 打开 317 号地图。寻宝与擒将可以连续经过暗灯。夺宝期间每次灭灯后只允许经过一盏暗灯，直到下次灭灯。重定位时保留已用额度。DemoRecovery.cmd 是人为注入故障的演示。
 
-完整验收运行 TestLoongMission.cmd。单独测试可使用 TestLoongPose.cmd、TestLoongMap.cmd、TestLoongPlanner.cmd。报告生成在 Logs 下，录像在 Build/Captures/Replays，批测在 Build/Captures/Batch。
+整帧验收使用 TestFullRGB.cmd，任务专项使用 TestLoongMission.cmd。单独测试可使用 TestLoongPose.cmd、TestLoongMap.cmd、TestLoongPlanner.cmd。报告生成在 Logs 下，录像在 Build/Captures/Replays，批测在 Build/Captures/Batch。
 
 ## 发布更新
 

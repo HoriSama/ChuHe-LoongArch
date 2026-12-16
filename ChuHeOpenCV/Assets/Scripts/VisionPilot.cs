@@ -62,6 +62,14 @@ namespace ChuHe
         void UseViews(){
             double current=pan;replaying=true;
             for(int k=0;k<opening.Length;k++){
+                if(remote!=null&&remote.full){
+                    if((openingMask&(1<<k))==0)continue;
+                    if(remote.compareRgb){
+                        rgb=opening[k];opening[k]=null;pan=openingPan[k];
+                        front=new V(0,1).Rot(CameraYaw);right=new V(front.z,-front.x);eye=pose+front*.073;
+                    }
+                    ObserveRGB(k);continue;
+                }
                 rgb=opening[k];opening[k]=null;
                 if(rgb==null||rgb.Length!=3*width*height)continue;
                 pan=openingPan[k];
@@ -379,7 +387,7 @@ namespace ChuHe
             }
             width=w;height=w*3/4;h=cameraHeight;exposure=gain;warp=k1;diameter=discSize;showNext=nextMode;
             int lo=255,hi=0;
-            if(image!=null&&image.Length==width*height*3){
+            if((!UseMission||!remote.full||remote.compareRgb)&&image!=null&&image.Length==width*height*3){
                 for(int i=0;i<image.Length;i+=213){
                     lo=Min(lo,image[i]);hi=Max(hi,image[i]);
                     if(hi>=4&&(localized||hi-lo>25))break;

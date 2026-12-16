@@ -460,7 +460,7 @@ struct Service {
     Tracker slots[2];
     unsigned slot=0;
     unsigned ticks=0,images=0,fixes=0,starts=0;
-    Result call(Input in,bool recovering=false,bool contact=false){
+    Result call(Input in,bool recovering=false,bool contact=false,bool prepared=false){
         require(in.read<uint32_t>()==0x32534f50);
         slot=in.read<uint8_t>();unsigned op=in.read<uint8_t>(),flags=in.read<uint8_t>();
         require(slot<2&&op>=Motion&&op<=Init&&flags<=Fresh);
@@ -495,7 +495,8 @@ struct Service {
             if(t.launched){starts++;printf("POSE_START slot=%u station=%d frames=%d\n",slot,s.station,t.frames);}
         }else if(op==Opening){
             require(!t.launched);
-            t.cam.load(in);t.cam.view(s.yaw+t.cam.pan,t.s.pos);t.locate();images++;
+            if(!prepared)t.cam.load(in);
+            t.cam.view(s.yaw+t.cam.pan,t.s.pos);t.locate();images++;
         }else{
             require(t.launched);
             t.clock=in.number();
@@ -503,7 +504,8 @@ struct Service {
             t.clearImage();
             if(op==Blind)t.matchRanges(flags&Push);
             else{
-                t.cam.load(in);images++;
+                if(!prepared)t.cam.load(in);
+                images++;
                 if(op==Sweep){
                     require(flags&Recovering);t.capture();
                     if(s.status==Fixed){

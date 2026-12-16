@@ -170,14 +170,14 @@ struct Service {
         events++;ticks+=op==Tick;images+=op==Image;manual+=op==Manual;plans+=reply.action==Plan;
         return reply;
     }
-    State pose(localization::Input in,localization::Service &tracker,navigation::Service &planner){
+    State pose(localization::Input in,localization::Service &tracker,navigation::Service &planner,bool prepared=false){
         require(in.end-in.p>=12&&in.p[4]<2);
         unsigned k=in.p[4],op=in.p[5];bool fresh=in.p[6]&localization::Fresh;
         Lane &l=lanes[k];
         if(fresh){require(op==localization::Init||op==localization::Motion);l=Lane{};l.active=true;l.slot=k;}
         require(l.active&&(l.pending?op==unsigned(l.pending):op==localization::Motion||op==localization::Init));
         Planner *p=fresh?nullptr:planner.routes[k].get();
-        tracker.call(in,l.recover,p&&p->pushing);
+        tracker.call(in,l.recover,p&&p->pushing,prepared);
         auto &t=tracker.slots[k];
         auto state=l.result(t,p,op);
         planner.update(k,t,fresh,l.recover);

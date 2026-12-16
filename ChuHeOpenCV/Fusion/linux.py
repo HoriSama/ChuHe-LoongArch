@@ -77,7 +77,7 @@ entries.extend([('source',0o40755,b''),('source/src',0o40755,b'')])
 for f in [P('CMakeLists.txt'),*P('src').glob('*.cpp'),*P('src').glob('*.hpp')]:
  entries.append(('source/'+f.as_posix(),0o100644,f.read_bytes()))
 if vision:
- for src in ('vision.sh','vision.cpp','localization.hpp','mapping.hpp','planner.hpp','mission.hpp'):
+ for src in ('vision.sh','vision.cpp','localization.hpp','mapping.hpp','planner.hpp','mission.hpp','frame.hpp'):
   entries.append(('source/'+src,0o100644,(cvroot/src).read_text(encoding='utf8').encode()))
 if P('ChuHeOpenCV/Fusion/servo').exists():entries.append(('car',0o100755,P('ChuHeOpenCV/Fusion/servo').read_bytes()))
 P(ram).write_bytes(gzip.compress(P('vm/base').read_bytes()+pack(entries+[('TRAILER!!!',0,b'')]),1))

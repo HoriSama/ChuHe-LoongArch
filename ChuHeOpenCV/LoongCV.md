@@ -20,9 +20,9 @@
 
 ## 控制链路与边界
 
-- **Windows / Unity** 生成相机、轮脉冲、陀螺仪、红外与 TOF 等数据，模拟电机和规则。Unity 将车载图像的颜色分类和测量数据送到龙芯，根据返回的位姿和网格几何选出视野内的候选位置，由相机原图采样、裁剪。传出的是相机相对几何、像素和曝光等参数。裁判真值只用于仿真与赛后核对。
+- **Windows / Unity** 生成相机、轮脉冲、陀螺仪、红外与 TOF 等数据，模拟电机和规则。Unity 将整帧 RGB 和标定参数发送给龙芯，客机完成分割、投影、采样与裁剪。裁判真值只用于仿真与赛后核对。
 - **QEMU / Alpine loongarch64** 运行两个独立 C++ 进程。/cv/vision 执行[发车定位、融合和重定位](LoongPose.md)，并通过 OpenCV 做通道分离、颜色分割、棋子与信标判别、亮灯判定、七段数字识别。/car drive 执行四轮运动控制、轮速反馈、PWM 和保护。型号为 virt-11.2 + LA464 CPU 模型，2 核、1536 MiB。QEMU 延迟不能换算成某款实体板的算力。
-- **龙芯建图** 直接使用分类和信标读数，在 180 ms 的窗口内做一致性确认，更新地图、灯序与探访记录。[龙芯规划](LoongPlanner.md)直接读取客机的定位与[地图](LoongMap.md)，生成路线、车体速度与云台转速。[任务阶段和恢复调度](LoongMission.md)由龙芯管理。Windows 负责候选裁剪、显示和评分。车载 C++ 尚不能独自从整帧相机图像完成比赛。
+- **龙芯建图** 直接使用分类和信标读数，在 180 ms 的窗口内做一致性确认，更新地图、灯序与探访记录。[龙芯规划](LoongPlanner.md)直接读取客机的定位与[地图](LoongMap.md)，生成路线、车体速度与云台转速。[任务阶段和恢复调度](LoongMission.md)由龙芯管理。Windows 负责显示和评分。参见[整帧接口](FullRGB.md)。
 - **识别算法** 在预计窗口中心两轴各 ±3 mm、步距 0.6 mm 的 121 个位置匹配黑边及七段笔画，同时检查窗外的黑色溢出。最优代价不超过 0.82 且与次优差至少 0.19 才输出。首次拒读后对 5×5 以上且不超过 65536 像素的小图尝试一次局部锐化，沿用相同判据。仍不确定时返回 -1，避免把拒读当成末灯数字 0。
 
 [Unity 相机桥](Assets/Scripts/LoongCamera.cs) · [客机识别](Fusion/Vision/vision.cpp) · [视觉投票](Assets/Scripts/VisionPilot.cs) · [定位](Fusion/Vision/localization.hpp) · [车轮控制](Fusion/servo.cpp) · [批测审计](Assets/Scripts/BatchTest.cs)
@@ -40,7 +40,7 @@
 |单个候选|112 字节元数据含 8 个 int32 和 10 个 double。随后为 276 个 RGB 加有效性字节的采样点，最后为窗口的连续 RGB 数据。远处可无窗口|
 |应答|标识、序号、候选数、处理微秒数各 4 字节。每个结果包含类别、亮灯、数字和分差量化值各 1 字节。255 代表无读数。最后附 CRC32|
 
-正常运行可看到 CV_LINK、CV_FRAME，退出后有 CV_STATS、CV_EXIT、CAR_EXIT=0。CV_STATS 仅统计有候选的请求。mean_guest_ms 对应客机处理，p95_rtt_ms 对应 Unity 发出请求至收到并校验结果的往返时间，不含定位、裁剪和整帧渲染。若出现 CV_STOP 或 FUSION_STOP，停止运行、检查对应日志和端口，再重新启动。故障时不会静默切换成本机识别。
+整帧传输统计见 RGB_STATS。旧切片模式可看到 CV_LINK、CV_FRAME，退出后有 CV_STATS、CV_EXIT、CAR_EXIT=0。CV_STATS 仅统计有候选的请求。mean_guest_ms 对应客机处理，p95_rtt_ms 对应 Unity 发出请求至收到并校验结果的往返时间，不含定位、裁剪和整帧渲染。若出现 CV_STOP 或 FUSION_STOP，停止运行、检查对应日志和端口，再重新启动。故障时不会静默切换成本机识别。
 
 ## 环境与重建
 

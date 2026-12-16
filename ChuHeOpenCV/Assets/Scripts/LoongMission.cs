@@ -59,14 +59,20 @@ namespace ChuHe {
             badFrames=(flags&2)!=0?1:0;held=(flags&4)!=0;hasCandidate=(flags&8)!=0;settled=rest;
             if(CheckingPose||held){command=new V();panRate=0;nav.action=held?labels[7]:labels[3];}
         }
-        void MissionEvent(int kind,double dt=0,int hi=0,int lo=0,double peak=0){
+        void MissionEvent(int kind,double dt=0,int hi=0,int lo=0,double peak=0,byte[] image=null,double pitch=0,double vfov=0,double relativePan=0){
             try{
                 if(!poseStarted){BeginPose(PoseOp.Init);ReplyPose();}
                 remote.Begin();var w=remote.writer;
                 w.Write(0x3153494d);w.Write((byte)(batchPose?1:0));w.Write((byte)kind);
-                w.Write((byte)hi);w.Write((byte)Min(lo,hi));w.Write(time);w.Write(dt);
+                bool capture=kind==2&&remote.full;
+                w.Write((byte)(capture?0:hi));w.Write((byte)(capture?0:Min(lo,hi)));w.Write(time);w.Write(dt);
                 w.Write(armed?(pose-lastPose).Length:0);w.Write(armed?Abs(IEEERemainder(heading-lastYaw,360)):0);w.Write(peak);
-                remote.QueryMission();
+                if(capture){
+                    remote.FrameData(image,width,h,pitch,vfov,exposure,warp,diameter,relativePan,showNext);
+                    remote.ExchangeRGB(96);
+                    if(remote.compareRgb&&(hi!=remote.reply[56]||Min(lo,hi)!=remote.reply[57]))throw new IOException("RGB brightness mismatch");
+                    hi=remote.reply[56];lo=remote.reply[57];openingMask=remote.reply[58];
+                }else remote.QueryMission();
                 if(remote.checkMission)CompareMission(kind,dt,hi,lo,peak);
                 ReadMission(remote.reply,16,false);
                 if(kind==1){
@@ -91,8 +97,9 @@ namespace ChuHe {
         }
         void MissionImage(byte[] image,int hi,int lo,double pitch,double vfov,double relativePan,double[] ir,double[] ranges){
             double peak=0;
-            if(hi>=4)for(int i=0;i<8;i++)peak=Max(peak,ir[i]);
-            MissionEvent(2,0,hi,lo,peak);
+            if(ir!=null&&(remote.full||hi>=4))for(int i=0;i<8;i++)peak=Max(peak,ir[i]);
+            MissionEvent(2,0,hi,lo,peak,image,pitch,vfov,relativePan);
+            if(remote.full)hi=remote.reply[56];
             if(hi<4){
                 if(requested==PoseOp.Blind)RemoteFrame(requested,ranges);
                 Array.Clear(map.visible,0,90);Array.Clear(map.pulse,0,90);ClearMapVotes();map.ResetVotes();
@@ -106,7 +113,7 @@ namespace ChuHe {
             Array.Clear(map.visible,0,90);Array.Clear(map.pulse,0,90);
             PoseOp task=requested;
             if(task!=0)RemoteFrame(task,ranges);
-            if(task==PoseOp.Opening)SaveView(image);
+            if(task==PoseOp.Opening&&(!remote.full||remote.compareRgb))SaveView(image);
             if(allowObserve){
                 eye=pose+front*.073;Anchor();irPeak=peak;bearing=new V();
                 for(int i=0;i<8;i++)bearing+=new V(0,ir[i]).Rot(heading+i*45);

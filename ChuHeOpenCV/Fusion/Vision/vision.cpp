@@ -171,7 +171,9 @@ static Result recognize(const Tile& t,const cv::Mat& pixels,const cv::Mat& patch
     }
     return out;
 }
+#include "frame.hpp"
 static int test(){
+    camera::tests();
     mission::tests();navigation::tests();mapping::tests();localization::tests();
     Tile t{};t.width=t.height=1024;t.w=t.h=1024;t.gain=1;t.dz=.22;
     t.fz=1;t.cp=.86;t.sp=.51;t.dy=.131;t.focal=1600;t.flags=1;
@@ -236,6 +238,7 @@ int main(int argc,char**argv){
     uint32_t hello=magic;
     if(!transfer(fd,&hello,4,true))return 5;
     unsigned seq=0,candidates=0,digits=0,beacons=0,stones=0;
+    camera::Service sensor;
     mission::Service scheduler;
     navigation::Service planner;
     localization::Service tracker;unsigned cvSeq=0,mapFrames=0,mapTiles=0;
@@ -243,7 +246,7 @@ int main(int argc,char**argv){
     for(;;){
         Header req{};
         if(!transfer(fd,&req,sizeof req,false))break;
-        if(req.id!=magic||req.seq!=seq+1||req.bytes>4194304||req.count==91||req.count>mission::type)return 6;
+        if(req.id!=magic||req.seq!=seq+1||req.bytes>4194304||req.count==91||req.count>camera::detect)return 6;
         seq++;
         buf.resize(sizeof req+req.bytes+4);
         memcpy(buf.data(),&req,sizeof req);
@@ -253,6 +256,61 @@ int main(int argc,char**argv){
         if(!req.count){
             if(req.bytes)return 9;
             break;
+        }
+        if(req.count==camera::capture){
+            try{
+                auto start=Clock::now();
+                auto *p=buf.data()+16;
+                require(req.bytes>=112&&p[4]<2&&p[5]==mission::Image&&!p[6]&&!p[7]);
+                unsigned k=p[4];
+                auto& f=sensor.receive(k,{p+48,p+req.bytes},tracker.slots[k]);
+                p[6]=f.hi;p[7]=f.lo;
+                auto state=scheduler.call({p,p+48},tracker,planner);
+                auto &lane=sensor.lanes[k];
+                if(state.op==localization::Opening)lane.save();
+                array<uint8_t,68> b{};
+                Header h{magic,seq,48,camera::capture};
+                memcpy(b.data(),&h,16);memcpy(b.data()+16,&state,40);
+                b[56]=f.hi;b[57]=f.lo;b[58]=lane.mask;
+                uint32_t us=chrono::duration_cast<chrono::microseconds>(Clock::now()-start).count();
+                memcpy(b.data()+60,&us,4);
+                auto hash=crc(b.data(),64);memcpy(b.data()+64,&hash,4);
+                if(!transfer(fd,b.data(),b.size(),true))return 21;
+            }catch(const exception &e){printf("FRAME_ERROR %s\n",e.what());return 22;}
+            continue;
+        }
+        if(req.count==camera::detect){
+            try{
+                auto start=Clock::now();
+                auto *p=buf.data()+16;
+                require(req.bytes==4&&p[0]<2&&p[1]<=8&&!p[2]&&!p[3]);
+                unsigned k=p[0];
+                auto &t=tracker.slots[k];
+                auto hits=sensor.observe(k,p[1],t,scheduler.lanes[k]);
+                unsigned n=hits.size();
+                if(n){mapFrames++;mapTiles+=n;cvSeq++;}
+                for(auto hit:hits){
+                    auto v=hit.result;
+                    candidates++;digits+=v.digit>=0;beacons+=v.kind==Beacon;
+                    stones+=v.kind==White||v.kind==Black;
+                }
+                uint32_t size=8+8*n+sizeof t.out;
+                Header h{magic,seq,size,camera::detect};
+                array<uint8_t,20+8+90*8+sizeof t.out> b{};
+                memcpy(b.data(),&h,16);memcpy(b.data()+16,&n,4);
+                uint32_t us=chrono::duration_cast<chrono::microseconds>(Clock::now()-start).count();
+                memcpy(b.data()+20,&us,4);
+                if(n)memcpy(b.data()+24,hits.data(),8*n);
+                memcpy(b.data()+24+8*n,&t.out,sizeof t.out);
+                auto sum=crc(b.data(),16+size);
+                if(n&&mapFrames==70&&argc==2){
+                    if(!strcmp(argv[1],"drivecar-cv-delay"))usleep(950000);
+                    if(!strcmp(argv[1],"drivecar-cv-crc"))sum^=1;
+                }
+                memcpy(b.data()+16+size,&sum,4);
+                if(!transfer(fd,b.data(),20+size,true))return 23;
+            }catch(const exception &e){printf("DETECT_ERROR %s\n",e.what());return 24;}
+            continue;
         }
         if(req.count==mission::type){
             try{
@@ -293,7 +351,11 @@ int main(int argc,char**argv){
             memcpy(response.data(),&req,16);
             try{
                 const auto *p=buf.data()+16;
-                auto state=scheduler.pose({p,p+req.bytes},tracker,planner);
+                if(req.bytes<12||p[4]>=2)return 14;
+                if(p[6]&localization::Fresh)sensor.reset(p[4]);
+                auto &lane=sensor.lanes[p[4]];
+                if(lane.full&&(p[5]==localization::Opening||p[5]==localization::Frame||p[5]==localization::Sweep))require(lane.ready);
+                auto state=scheduler.pose({p,p+req.bytes},tracker,planner,lane.full);
                 auto result=tracker.slots[tracker.slot].s;
                 memcpy(response.data()+response.size()-4-sizeof state,&state,sizeof state);
                 memcpy(response.data()+16,&result,sizeof result);
@@ -373,7 +435,7 @@ int main(int argc,char**argv){
         }
         if(!transfer(fd,answer.data(),4*(words+1),true))return 13;
     }
-    scheduler.report();planner.report();
+    sensor.report();scheduler.report();planner.report();
     for(unsigned k=0;k<2;k++)tracker.slots[k].report(k);
     printf("MAP_EXIT frames=%u tiles=%u live_known=%u batch_known=%u\n",mapFrames,mapTiles,
            tracker.slots[0].out.known,tracker.slots[1].out.known);

@@ -36,15 +36,26 @@ logs=root/'Logs'
 caps=root/'Build/Captures'
 def evidence():
     paths=[]
-    for name in ['MissionReport-1797397182415096100','MapReport-1797397182717558100','LoongPoseReport-1797397182888782400','PlanReport-1797397182560593500','Recovery-1797396861402744000','Pose-1797397132202639400','MapReport-1797394038619306800']:
+    for name in ['MissionReport-1797415181334607200','MapReport-1797415684501677600',
+                 'LoongPoseReport-1797415684688365300','PlanReport-1797415684399609000',
+                 'Recovery-1797415181436358100','Pose-1797415649223296300',
+                 'MissionReport-1797397182415096100','MapReport-1797397182717558100','LoongPoseReport-1797397182888782400','PlanReport-1797397182560593500','Recovery-1797396861402744000','Pose-1797397132202639400','MapReport-1797394038619306800']:
         paths+=files(logs/name)
     paths+=files(caps/'Replays/20261216-130017-4420980-317')
-    stamps={'1797397210067575100','1797397161184491200','1797397179556998000'}
-    for name in ['MissionReport-1797397182415096100/missions.csv','MapReport-1797394038619306800/boards.csv']:
+    paths+=files(caps/'Replays/20261216-180819-6066484-317')
+    paths+=[logs/'cvbuild-1797415098536610000.txt']
+    stamps={'1797415691568519600','1797415671564569500','1797397210067575100','1797397161184491200','1797397179556998000'}
+    for name in ['MissionReport-1797415181334607200/missions.csv',
+                 'MissionReport-1797397182415096100/missions.csv','MapReport-1797394038619306800/boards.csv']:
         with (logs/name).open(encoding='utf-8-sig',newline='') as f:
             for r in csv.DictReader(f):
                 stamps.add(r['stamp'])
                 paths+=files(caps/'Batch'/r['batch'])
+    stamps.update(['1797415724436580400','1797415738512331900','1797415764143903100'])
+    for batch in ('20261216_180902_6528106','20261216_180929_1631551'):
+        paths+=files(caps/'Batch'/batch)
+    for test in ('unit','suite','demo','crc','raw','tiles','report-view','replay-view'):
+        paths.append(logs/'RGB-1797405586785'/(test+'.log'))
     for s in stamps:
         for tag in ('Loong','Unity'):paths+=files(logs/(tag+'-'+s+'.txt'))
     paths+=[logs/'cvbuild-1797396660589792600.txt']

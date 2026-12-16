@@ -28,7 +28,7 @@
 ## 程序与数据
 
 - [任务调度](Fusion/Vision/mission.hpp)、[定位](Fusion/Vision/localization.hpp)、[建图与灯序判定](Fusion/Vision/mapping.hpp)、[规划](Fusion/Vision/planner.hpp)在同一个龙芯进程中共享观测地图，使用[服务入口](Fusion/Vision/vision.cpp)处理消息。
-- [Unity 接口](Assets/Scripts/LoongMission.cs)发送控制时钟、图像质量、红外强度和手动请求，执行客机指定的采样及云台动作，镜像状态。Unity 仍负责物理仿真、相机预处理与候选裁剪、红外方向计算、独立裁判、回放和断线保护。
+- [Unity 接口](Assets/Scripts/LoongMission.cs)发送控制时钟、图像质量、红外强度和手动请求，执行客机指定的采样及云台动作，镜像状态。Unity 仍负责物理仿真、相机渲染与整帧传输、红外方向计算、独立裁判、回放和断线保护。
 - TCP 18625 复用 LCV1 序列号及 CRC32。类型 95 的 MIS1 请求体为 48 字节，包含标识、实例号、事件、亮度上下限、时间、步长、位移变化量的模、航向变化幅度和红外峰值。只传变化幅度，不含绝对坐标、场地种子、裁判状态或灯序。应答体为 40 字节，包含云台转速、停稳时长、阶段、动作、标志、恢复轮次、原因和下一采样操作。
 - POS2 响应追加同样的任务状态，类型 92、93、94 请求中的旧阶段字段保留为零。客机只接受已获授权的采样操作和单次规划。修改 C++ 后用 [BuildLoongCV.cmd](BuildLoongCV.cmd) 重新编译，播放器和客机须同时更新。[移植前的备份](Logs/Mission-1797396549506/) 包含原视觉盘、脚本、文档和播放器程序集。
 

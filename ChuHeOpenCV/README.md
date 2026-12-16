@@ -1,5 +1,7 @@
 # 楚河寻宝 · Unity 智能车视觉仿真
 
+v3.12.0 已将整帧分割、投影和裁剪移至龙芯，当前分工和验收见[整帧图像处理](FullRGB.md)。下文保留历次版本记录。
+
 **龙芯 C++ 比赛任务状态机**　[启动双窗口](StartDualLoongCV.cmd) · [使用与实现](LoongMission.md) · [20 场时间轴](Logs/MissionReport-1797397182415096100/index.html) · [317 正常比赛回放](Build/Captures/Replays/20261216-130017-4420980-317/index.html) · [一键复测](TestLoongMission.cmd)。阶段切换和恢复由龙芯调度，F10 请求重定位。
 
 **龙芯 C++ 路径规划**　[启动双窗口](StartDualLoongCV.cmd) · [317 正常回放](Build/Captures/Replays/20261216-122954-5291357-317/index.html#t=17.4) · [19 场对照](Logs/PlanReport-1797395619138814300/index.html) · [实现与测试说明](LoongPlanner.md) · [一键复测](TestLoongPlanner.cmd)。龙芯闭环的 5 号驾驶器使用客机路线和速度指令。

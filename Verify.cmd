@@ -3,7 +3,7 @@ setlocal
 cd /d "%~dp0"
 python -c "import sys;assert sys.version_info>=(3,11)" || goto failed
 set "Q=C:\Program Files\qemu"
-for %%F in ("%Q%\qemu-system-loongarch64.exe" "%Q%\share\edk2-loongarch64-code.fd" "vm\base" "vm\linux" "vm\vision.qcow2" "ChuHeOpenCV\Fusion\servo" "ChuHeOpenCV\Build\ChuHe.exe" "ChuHeOpenCV\Windows\ChassisMonitor.exe" "ChuHeOpenCV\Fusion\Vision\mission.hpp") do if not exist %%F (
+for %%F in ("%Q%\qemu-system-loongarch64.exe" "%Q%\share\edk2-loongarch64-code.fd" "vm\base" "vm\linux" "vm\vision.qcow2" "ChuHeOpenCV\Fusion\servo" "ChuHeOpenCV\Build\ChuHe.exe" "ChuHeOpenCV\Windows\ChassisMonitor.exe" "ChuHeOpenCV\Fusion\Vision\mission.hpp" "ChuHeOpenCV\Fusion\Vision\frame.hpp") do if not exist %%F (
  echo Missing %%F
  goto failed
 )

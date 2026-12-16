@@ -115,6 +115,23 @@ if loongcv:
   if os.environ.get('CHUHE_COMPARE_MISSION')=='1' and (control[4]!=control[1] or int(control[5])):
    raise RuntimeError('Mission mismatch '+control[0])
   print(mission[0],control[0])
+  if os.environ.get("CHUHE_CAMERA")!="tiles":
+   def rgb(tag,raw):
+    lines=[x for x in raw.splitlines() if x.startswith(tag+" ")]
+    if len(lines)!=1:raise RuntimeError("Missing "+tag)
+    return dict(re.findall(r"(\w+)=([\d.]+)",lines[0]))
+   camera=rgb("RGB_EXIT",txt)
+   client=rgb("RGB_STATS",u)
+   if (not all(client[k]==v for k,v in camera.items()) or "RGB_LINK LA464 RGB24" not in u
+       or camera["frames"]!=mission[3] or camera["candidates"]!=mapped[2]
+       or int(camera["frames"])!=sum(int(camera[k]) for k in ("raw","rle","missing"))
+       or int(camera["bytes"])>int(camera["original"]) or not int(camera["bytes"])
+       or int(client["mismatches"]) or "RGB_DIFF" in u):
+    raise RuntimeError(("Full frame mismatch",camera,client))
+   if os.environ.get("CHUHE_COMPARE_RGB")=="1" and int(client["checks"])!=int(camera["views"])+int(camera["observations"]):
+    raise RuntimeError("Incomplete RGB comparison")
+   if os.environ.get("CHUHE_CAMERA")=="raw" and int(camera["rle"]):raise RuntimeError("Unexpected compression")
+   print("RGB_PASS",client)
   if os.environ.get("CHUHE_COMPARE_POSE")=="1":
    diff=re.search(r"POSE_COMPARE samples=(\d+) decisions=(\d+) max_mm=([\d.]+) max_deg=([\d.]+)",u)
    if not diff or int(diff[1])<int(pose[1]) or int(diff[2]) or float(diff[3])>.01 or float(diff[4])>.001:

@@ -92,7 +92,7 @@ namespace ChuHe {
             closed=true;
             if(net!=null&&fault=="")try{Begin();Analyze(0);}catch(IOException){}
             peer?.Close();listener.Stop();writer.Dispose();
-            PoseStats();ComparisonStats();MapStats();PlanStats();MissionStats();
+            PoseStats();ComparisonStats();MapStats();PlanStats();MissionStats();RGBStats();
             if(costs.Count>0){
                 costs.Sort();
                 log?.Invoke(string.Format(System.Globalization.CultureInfo.InvariantCulture,
@@ -110,9 +110,14 @@ namespace ChuHe {
         readonly int[] nodeIds=new int[90];
         void ObserveFrame(){
             if(remote==null){for(int j=0;j<90;j++)Observe(j);return;}
+            bool mapped=poseStarted&&remoteStation>=0;
+            if(mapped&&remote.full){ObserveRGB();return;}
+            int count=BuildTiles(mapped);
+            if(count>0)PublishTiles(count,mapped);
+        }
+        int BuildTiles(bool mapped){
             var w=remote.writer;
             remote.Begin();
-            bool mapped=poseStarted&&remoteStation>=0;
             if(mapped){
                 w.Write(0);w.Write((byte)(batchPose?1:0));w.Write((byte)0);
                 w.Write(replaying);w.Write(showNext);w.Write(time);w.Write(irPeak);
@@ -167,10 +172,13 @@ namespace ChuHe {
                     Sample(p+lateral*(a*.026),h-range*(.04+b*.11));
                 for(int row=top;row<endY;row++)w.Write(rgb,(row*width+left)*3,(endX-left)*3);
             }
-            if(count==0)return;
+            if(count==0)return 0;
             if(mapped){
                 long end=w.BaseStream.Position;w.BaseStream.Position=16;w.Write(count);w.BaseStream.Position=end;
             }
+            return count;
+        }
+        void PublishTiles(int count,bool mapped){
             byte[] res;
             try{res=remote.Analyze(count,mapped);}
             catch(Exception e){remote.fault=e.Message;throw;}

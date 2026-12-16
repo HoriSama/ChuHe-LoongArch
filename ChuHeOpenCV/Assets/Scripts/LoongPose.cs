@@ -111,7 +111,7 @@ namespace ChuHe {
                 for(int i=0;i<8;i++)w.Write(ranges!=null&&ranges.Length==8?ranges[i]:double.NaN);
                 // The tracker reads its own survey in the guest.
             }
-            if(op!=PoseOp.Blind)WriteImage(w);
+            if(op!=PoseOp.Blind&&!remote.full)WriteImage(w);
             ReplyPose();
             if(remote.checkPose)CompareFrame(op,ranges);
         }
