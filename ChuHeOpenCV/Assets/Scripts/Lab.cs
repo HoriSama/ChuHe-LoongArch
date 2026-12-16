@@ -109,6 +109,12 @@ namespace ChuHe
             int portArg=Array.IndexOf(args,"-pilotPort");
             if(portArg>=0&&portArg+1<args.Length&&int.TryParse(args[portArg+1],out int port)&&port>=1024&&port<=65535)setup.port=port;
             string dir=Path.GetFullPath(Path.Combine(Application.dataPath,"..","Captures"));
+            var profile=Environment.GetEnvironmentVariable("CHUHE_IMAGING");
+            if(!string.IsNullOrEmpty(profile)){
+                setup.imaging=Array.IndexOf(Optics.Ids,profile);
+                if(setup.imaging<0)throw new ArgumentException("CHUHE_IMAGING");
+            }
+            Debug.Log("IMAGING "+Optics.Ids[setup.imaging]);
             d=new Display(new Session(setup,dir,enableTcp&&!rig,true));
             d.batch.createCamera=(w,h)=>new BatchEye(w,h);
             d.sess.FieldStorage(data=>JsonUtility.FromJson<FieldRules>(data),f=>JsonUtility.ToJson(f,true));
@@ -337,8 +343,8 @@ namespace ChuHe
                 byte[] bottom=raw.GetRawTextureData();
                 int stride=sensor.width*3;
                 for(int i=0;i<sensor.height;i++)Buffer.BlockCopy(bottom,i*stride,rgb,(sensor.height-1-i)*stride,stride);
-                if(setup.optics){
-                    d.optics.Apply(rgb,setup,d.sess.frame);
+                if(setup.optics||setup.imaging!=0){
+                    d.optics.Capture(rgb,setup,d.sess.frame,d.t.s.speed.Length,d.t.s.turn);
                     for(int i=0;i<sensor.height;i++)Buffer.BlockCopy(rgb,i*stride,bottom,(sensor.height-1-i)*stride,stride);
                     raw.LoadRawTextureData(bottom);raw.Apply(false);
                 }

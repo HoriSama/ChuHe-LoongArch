@@ -90,6 +90,21 @@ class VisionRegression {
         Console.WriteLine("PASS relocalization hold, no RGB, ambiguous scan, retry and mission preservation");
     }
     static void Main(string[] args){
+        var lens=new Optics();var cfg=new Setup{width=160};
+        var src=new byte[160*120*3];
+        for(int j=0;j<src.Length;j++)src[j]=(byte)((j/3%2)*170+45);
+        for(int i=0;i<Optics.Ids.Length;i++){
+            cfg.imaging=i;
+            var a=(byte[])src.Clone();var b=(byte[])src.Clone();
+            lens.Capture(a,cfg,12,.6,90);lens.Capture(b,cfg,12,.6,90);
+            int changes=0;
+            for(int j=0;j<a.Length;j++){
+                Require(a[j]==b[j],"sensor repeatability");
+                if(a[j]!=src[j])changes++;
+            }
+            Require((changes>0)==(i>0),"sensor "+i);
+        }
+        Console.WriteLine("IMAGING_PASS 6");
         RecoveryChecks();
         FusionChecks();
         // Only one route to the unseen end of this corridor. All known pads visited.

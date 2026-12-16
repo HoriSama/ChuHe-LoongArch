@@ -19,11 +19,58 @@ static uint8_t classify(int R,int G,int B,double gain){
     return localization::Other;
 }
 
+// Estimate black veil and diffuse white from RGB only. Leave normal and
+// featureless frames untouched. Saturated values cannot be reconstructed.
+struct Exposure {
+    static constexpr int hold=25; // one second at the default capture rate
+    bool normal=false;
+    int darkFrames=0;
+    bool allow(bool dim,bool clear){
+        if(!dim){darkFrames=0;if(clear)normal=true;return false;}
+        // Brief views of the wall can lack white markings in normal light.
+        if(normal&&++darkFrames<hold)return false;
+        normal=false;
+        return true;
+    }
+};
+static bool compensate(cv::Mat& image,double gain,Exposure* history=nullptr){
+    int hist[256]={},n=0;
+    for(int y=0;y<image.rows;y+=7){
+        const auto *row=image.ptr<uint8_t>(y);
+        for(int x=0;x<image.cols;x+=7){
+            auto p=row+3*x;
+            hist[min({p[0],p[1],p[2]})]++;n++;
+        }
+    }
+    int low=0,high=255;
+    for(int cut=n/1000;low<255&&cut>=hist[low];low++)cut-=hist[low];
+    for(int cut=n/200;high>0&&cut>=hist[high];high--)cut-=hist[high];
+    if(high-low<55){
+        if(history)history->allow(false,false);
+        return false;
+    }
+    double white=min(245*gain,255.);
+    bool dim=high<white*.81;
+    bool glare=high>=250&&low>=65&&low<=155;
+    if(history)dim=history->allow(dim,!glare&&high>white*.92);
+    if(!dim&&!glare)return false;
+    double black=glare?max(0,low-9):0;
+    double scale=dim?min(3.,white/high):.86;
+    uint8_t table[256];
+    for(int i=0;i<256;i++)
+        table[i]=glare&&i>=251?255:cv::saturate_cast<uint8_t>((i-black)*scale);
+    for(int y=0;y<image.rows;y++){
+        auto p=image.ptr<uint8_t>(y);
+        for(int i=0;i<3*image.cols;i++)p[i]=table[p[i]];
+    }
+    return true;
+}
 struct Frame {
+    Exposure history;
     cv::Mat rgb;
     double gain=1,diameter=.2,pan=0;
     uint8_t hi=0,lo=0;
-    bool next=false;
+    bool next=false,adjusted=false;
     unsigned mode=0;
     void load(Input in,localization::Image& cam,bool launched){
         int w=in.read<int32_t>();
@@ -37,7 +84,7 @@ struct Frame {
                 gain>=.3&&gain<=3&&abs(cam.warp)<5&&diameter>.02&&diameter<1&&abs(pan)<1e10);
         cam.cp=cos(pitch*localization::rad);cam.sp=sin(pitch*localization::rad);
         cam.focal=cam.h*.5/tan(vfov*localization::rad*.5);
-        hi=lo=0;
+        hi=lo=0;adjusted=false;
         if(mode==2){require(in.p==in.end);rgb.release();cam.ink.clear();return;}
         rgb.create(cam.h,w,CV_8UC3);
         const size_t count=rgb.total();
@@ -46,6 +93,7 @@ struct Frame {
         if(mode==0){
             require(size_t(in.end-in.p)==3*count);
             memcpy(dst,in.p,3*count);
+            adjusted=compensate(rgb,gain,&history);
             int prior=-1;uint8_t ink=0;
             for(size_t i=0;i<count;i++,dst+=3){
                 int packed=dst[0]|dst[1]<<8|dst[2]<<16;
@@ -69,6 +117,10 @@ struct Frame {
                 }else for(size_t j=0;j<n;j++){*dst++=r;*dst++=g;*dst++=b;}
             }
             require(i==count);
+        }
+        if(mode==1&&(adjusted=compensate(rgb,gain,&history))){
+            const auto *p=rgb.data;
+            for(size_t i=0;i<count;i++,p+=3)cam.ink[i]=classify(p[0],p[1],p[2],gain);
         }
         // Same sparse brightness test as the previous camera transport.
         lo=255;
@@ -182,12 +234,13 @@ struct Service {
     Lane lanes[2];
     unsigned frames=0,raw=0,runs=0,missing=0,views=0,observations=0,objects=0;
     uint64_t bytes=0,original=0;
+    unsigned corrected=0;
     void reset(unsigned k){lanes[k]=Lane{};}
     Frame& receive(unsigned k,Input in,Tracker& t){
         auto& l=lanes[k];auto &f=l.current;
         f.load(in,t.cam,t.launched);
         l.full=true;l.ready=f.hi>=4;
-        frames++;raw+=!f.mode;runs+=f.mode==1;missing+=f.mode==2;
+        corrected+=f.adjusted;frames++;raw+=!f.mode;runs+=f.mode==1;missing+=f.mode==2;
         bytes+=in.end-in.p-64;original+=3*f.rgb.total();
         return f;
     }
@@ -213,6 +266,7 @@ struct Service {
         return hits;
     }
     void report()const{
+        printf("OPTICS_EXIT adjusted=%u frames=%u\n",corrected,frames);
         printf("RGB_EXIT frames=%u raw=%u rle=%u missing=%u bytes=%llu original=%llu views=%u observations=%u candidates=%u\n",
                frames,raw,runs,missing,(unsigned long long)bytes,(unsigned long long)original,views,observations,objects);
     }
@@ -221,6 +275,11 @@ inline void tests(){
     require(classify(230,0,0,1)==localization::Red&&classify(10,60,160,1)==localization::Blue&&
             classify(255,255,255,1)==localization::Paint&&classify(100,100,100,1)==localization::Grey&&
             classify(10,10,10,1)==localization::Dark);
+    Exposure history;
+    require(history.allow(true,false));
+    require(!history.allow(false,true));
+    for(int i=1;i<Exposure::hold;i++)require(!history.allow(true,false));
+    require(history.allow(true,false));
     Tracker t;
     Bytes b(64,0);b[0]=160;
     double coeff[]={.14,22,62,1,0,.2,0};

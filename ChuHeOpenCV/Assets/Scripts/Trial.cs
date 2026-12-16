@@ -28,6 +28,7 @@ namespace ChuHe
         public double cell=.25, height=.14, pitch=22, fov=62, flashHz=2.5, discDiameter=.2,
             irGain=1, noise=0, exposure=1, triggerHeight=.08;
         public bool showNext=true, broadcastActiveId=false, lastFirst=true, repeat=false, optics=false;
+        public int imaging;
         public double inverseK1=.13, vignette=.22, grain=2;
         public string order="",map="";
         public Setup Copy(){

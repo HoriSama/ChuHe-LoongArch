@@ -1,16 +1,17 @@
 # 楚河寻宝 · 龙芯智能车联合仿真
 
-**v3.12.0**　第二十二届全国大学生智能汽车竞赛项目　|　Windows · Unity · QEMU LoongArch Linux · C++17
+**v3.14.0**　第二十二届全国大学生智能汽车竞赛项目　|　Windows · Unity · QEMU LoongArch Linux · C++17
 
 在没有实体车和龙芯开发板的情况下，使用车载相机、四轮编码器、IMU、红外和测距观测进行完整比赛。Unity 模拟赛场和麦克纳姆轮小车，QEMU 中的 LA464 执行整帧图像处理、视觉识别、定位、建图、寻路、任务调度和四轮控制。Unity 负责相机渲染、无损传输、物理仿真、独立评分与通信故障保护。定位和规划接口不读取裁判的真实坐标。
 
-[安装与运行](INSTALL.md) · [使用手册](USAGE.md) · [发布说明](RELEASE.md) · [整帧视觉](ChuHeOpenCV/FullRGB.md) · [任务状态机](ChuHeOpenCV/LoongMission.md) · [测试与开发路线](ChuHeOpenCV/Roadmap.md)
+[安装与运行](INSTALL.md) · [使用手册](USAGE.md) · [发布说明](RELEASE.md) · [成像压力测试](ChuHeOpenCV/Imaging.md) · [整帧视觉](ChuHeOpenCV/FullRGB.md) · [任务状态机](ChuHeOpenCV/LoongMission.md) · [测试与开发路线](ChuHeOpenCV/Roadmap.md)
 
 ## 快速使用
 
 1. 从同一个私有 Release 获取 Source 和 Runtime 两个压缩包，解压到同一目录。开发工具和基础虚拟机另见 Development 包。
 2. 按安装说明准备 Windows 上的 Python 和 QEMU，运行 Verify.cmd。
 3. 双击 [StartDualLoongCV.cmd](ChuHeOpenCV/StartDualLoongCV.cmd)，等待连接后按 **5**。按 **F4** 批测，**F8** 看回放，**F10** 请求重定位。
+4. 按 **F1** 点击成像按钮切换干扰。也可直接使用 [StartMixedCamera.cmd](ChuHeOpenCV/StartMixedCamera.cmd)。
 
 ## 目录
 
@@ -25,6 +26,8 @@
 
 ## 验证范围
 
-在 QEMU LA464 下，整帧模式完成 19,903 帧处理，17,745 次视觉对照无差异。7 张固定地图共 20 场，包含重复地图与不同异常条件。全部零罚时完赛，12 次恢复成功，99,483 次调度核对未发现差异。测试结果不能推算所有随机地图的成功率。仿真步长 10 ms，实车实时性和真实传感器尚待验证。
+v3.14.0 的[成像压力测试](ChuHeOpenCV/Logs/Imaging-1797418346945793500/index.html)在 317 号图运行 6 场，共 3,644 帧，全部零罚时完赛。裁判核对了 510 次已确认的数字，未发现误读。标准场景另测 42 和 43 号图，1,823 次新旧视觉对照无差异。报告随 Runtime 分发。
+
+v3.12.0 历史基线在 QEMU LA464 下，整帧模式完成 19,903 帧处理，17,745 次视觉对照无差异。7 张固定地图共 20 场，包含重复地图与不同异常条件。全部零罚时完赛，12 次恢复成功，99,483 次调度核对未发现差异。测试结果不能推算所有随机地图的成功率。仿真步长 10 ms，实车实时性和真实传感器尚待验证。
 
 Git 保存代码和文档。运行程序、虚拟硬盘、工具链与配套验收数据存放在版本附件中。解压 Runtime 后可本地打开 [20 场报告](ChuHeOpenCV/Logs/MissionReport-1797415181334607200/index.html) 和 [317 号回放](ChuHeOpenCV/Build/Captures/Replays/20261216-180819-6066484-317/index.html)。早期文档引用的本机临时日志、旧录像和备份不随版本分发。

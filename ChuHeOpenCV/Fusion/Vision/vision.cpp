@@ -183,6 +183,9 @@ static int test(){
     require(recognize(t,small,{}).kind==Unknown);
     cv::Mat patch(t.h,t.w,CV_8UC3,cv::Scalar(0,0,0));
     require(recognize(t,pixels,patch).digit==-1);
+    // Same annotated crops before and after exposure correction.
+    int wrong[2]={},miss[2]={},correct[2]={};
+    cv::RNG rng(314);
     for(int d=0;d<10;d++){
         patch.setTo(cv::Scalar(240,240,240));
         vector<cv::Point> corners;
@@ -201,9 +204,35 @@ static int test(){
             }
             cv::fillConvexPoly(patch,segment,cv::Scalar(255,5,5));
         }
+        Tile zoom=t;zoom.x=zoom.y=432;zoom.w=zoom.h=160;
+        for(int scene=0;scene<5;scene++){
+            cv::Mat crop=patch(cv::Rect(432,432,160,160)).clone();
+            if(scene==1||scene==4){
+                crop.convertTo(crop,-1,scene==1?.4:.57,scene==1?0:9);
+                cv::Mat grain(crop.size(),CV_16SC3),sum;
+                rng.fill(grain,cv::RNG::NORMAL,cv::Scalar::all(0),cv::Scalar::all(4));
+                cv::add(crop,grain,sum,cv::noArray(),CV_16SC3);
+                sum.convertTo(crop,CV_8UC3);
+            }
+            if(scene==2)crop.convertTo(crop,-1,1.28,94);
+            if(scene>=3)cv::blur(crop,crop,cv::Size(5,1));
+            for(int pass=0;pass<2;pass++){
+                if(pass)camera::compensate(crop,1);
+                int value=recognize(zoom,pixels,crop).digit;
+                if(value<0)miss[pass]++;
+                else if(value!=d)wrong[pass]++;
+                else correct[pass]++;
+            }
+        }
         Result result=recognize(t,pixels,patch);
         if(result.digit!=d){printf("DIGIT_FAIL expected=%d read=%d\n",d,int(result.digit));return 2;}
     }
+    printf("OPTICS_BENCH samples=50 before=%d wrong=%d missed=%d after=%d wrong=%d missed=%d\n",
+           correct[0],wrong[0],miss[0],correct[1],wrong[1],miss[1]);
+    require(correct[1]>correct[0]&&wrong[1]==0&&miss[1]==0);
+    cv::Mat blocked(160,160,CV_8UC3,cv::Scalar::all(18));
+    require(!camera::compensate(blocked,1)&&recognize(t,pixels,blocked).digit==-1);
+    puts("OPTICS_UNIT_PASS");
     pixels.colRange(9,12).setTo(cv::Scalar(255,0,0,255));
     require(recognize(t,pixels,{}).lit);
     t.flags=2;pixels.setTo(cv::Scalar(0,0,0,255));

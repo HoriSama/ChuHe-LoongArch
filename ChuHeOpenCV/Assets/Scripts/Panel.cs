@@ -75,6 +75,7 @@ namespace ChuHe
                 case "K":sess.ToggleRecording();break;
                 case "J":snap=true;break;
                 case "H":focus=!focus;settings=fieldPage=false;break;
+                case "Imaging":c.imaging=(c.imaging+1)%Optics.Profiles.Length;refresh=true;break;
                 case "F2":c.optics=!c.optics;break;
                 case "F1":settings=!settings||fieldPage;fieldPage=focus=false;break;
                 case "F3":settings=!settings||!fieldPage;fieldPage=settings;focus=false;
@@ -475,7 +476,7 @@ namespace ChuHe
             Btn("单步  10 ms","Step",874,555,208);
             Btn("单灯标定场景","Lab",1094,555,283);
             Btn(c.optics?"镜头模拟   开  F2":"镜头模拟   关  F2","F2",874,604,208,c.optics);
-            Text("径向畸变、暗角与亮度噪声",1100,623,16,dim);
+            Btn("成像   "+Optics.Profiles[c.imaging]+"   ›","Imaging",1094,604,283,c.imaging!=0);
             Text("打滑 "+(c.slip*100).ToString("F0")+" %",875,665,15,white);
             if(Button("−",980,649,40,32))c.slip=Max(0,c.slip-.01);
             if(Button("+",1026,649,40,32))c.slip=Min(.08,c.slip+.01);

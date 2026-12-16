@@ -1,5 +1,7 @@
 # 楚河寻宝 · V3.4 验收与下一轮开发
 
+v3.13 与 v3.14 合并交付[成像干扰和曝光补偿](Imaging.md)。
+
 v3.12.0 已将整帧分割、投影和裁剪移至龙芯，当前分工和验收见[整帧图像处理](FullRGB.md)。下文保留历次版本记录。
 
 **V3.6 探索与夺宝**　[龙芯双窗](StartDualLoongCV.cmd) · [借道演示](StartDarkTransit.cmd) · [124 图对照](Logs/V36/index.html) · [317 号回放](Build/Captures/Replays/20261216-024225-8282803-317/index.html#t=20.92) · [规则、指标与复测](Navigation.md)。比赛页可查看本次、上次及累计暗灯次数，F8 可查每次灭灯前的经过次数。

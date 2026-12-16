@@ -36,6 +36,13 @@ logs=root/'Logs'
 caps=root/'Build/Captures'
 def evidence():
     paths=[]
+    imaging=logs/'Imaging-1797418346945793500'
+    paths+=files(imaging)
+    paths.append(logs/'cvbuild-1797418290397462900.txt')
+    for test in ('unit','before-dim','before-glare'):
+        paths.append(logs/'Optics314'/(test+'.log'))
+    for batch in ('20261216_183318_1429900','20261216_183540_7123736'):
+        paths+=files(caps/'Batch'/batch)
     for name in ['MissionReport-1797415181334607200','MapReport-1797415684501677600',
                  'LoongPoseReport-1797415684688365300','PlanReport-1797415684399609000',
                  'Recovery-1797415181436358100','Pose-1797415649223296300',
@@ -45,7 +52,13 @@ def evidence():
     paths+=files(caps/'Replays/20261216-180819-6066484-317')
     paths+=[logs/'cvbuild-1797415098536610000.txt']
     stamps={'1797415691568519600','1797415671564569500','1797397210067575100','1797397161184491200','1797397179556998000'}
-    for name in ['MissionReport-1797415181334607200/missions.csv',
+    paths+=files(caps/'Batch/20261216_185535_5376626')
+    paths.append(logs/'Optics314/clean42.log')
+    paths.append(logs/'Optics314/mixed42.log')
+    paths+=files(caps/'Replays/20261216-185617-2180563-42')
+    stamps.add('1797418569947828600')
+    stamps.update(['1797418531185978400','1797417192725843200','1797417335592354800'])
+    for name in [imaging.name+'/summary.csv','MissionReport-1797415181334607200/missions.csv',
                  'MissionReport-1797397182415096100/missions.csv','MapReport-1797394038619306800/boards.csv']:
         with (logs/name).open(encoding='utf-8-sig',newline='') as f:
             for r in csv.DictReader(f):

@@ -307,7 +307,7 @@ namespace ChuHe
             lane.world.Sync();camera.Capture(lane.world,lane.rgb);
             var v=lane.sample;
             v.Read(t,++lane.frame);
-            if(c.optics)lane.optics.Apply(lane.rgb,c,lane.frame);
+            lane.optics.Capture(lane.rgb,c,lane.frame,t.s.speed.Length,t.s.turn);
             if(lane.cv==null){
                 if(navTrace!=null&&lane.navRevision!=t.nav.revision&&(traceSeed=="all"||traceSeed==c.seed.ToString())){
                     lane.navRevision=t.nav.revision;
