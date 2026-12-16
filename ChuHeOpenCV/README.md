@@ -1,5 +1,7 @@
 # 楚河寻宝 · Unity 智能车视觉仿真
 
+新成员请先读[仓库交接清单](../HANDOVER.md)、[安装说明](../INSTALL.md)、[第一局操作](../USAGE.md)和[实物接入](../HARDWARE.md)。当前推荐入口是 StartDualLoongCV.cmd 与 TestStress.cmd。以下按历史版本介绍演进过程。
+
 v3.12.0 已将整帧分割、投影和裁剪移至龙芯，当前分工和验收见[整帧图像处理](FullRGB.md)。下文保留历次版本记录。
 
 **龙芯 C++ 比赛任务状态机**　[启动双窗口](StartDualLoongCV.cmd) · [使用与实现](LoongMission.md) · [20 场时间轴](Logs/MissionReport-1797397182415096100/index.html) · [317 正常比赛回放](Build/Captures/Replays/20261216-130017-4420980-317/index.html) · [一键复测](TestLoongMission.cmd)。阶段切换和恢复由龙芯调度，F10 请求重定位。

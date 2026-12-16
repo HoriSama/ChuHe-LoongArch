@@ -1,10 +1,24 @@
 # 楚河寻宝 · 龙芯智能车联合仿真
 
-**v3.16.1**　第二十二届全国大学生智能汽车竞赛项目　|　Windows · Unity · QEMU LoongArch Linux · C++17
+**v3.16.2 · 交接文档版**　第二十二届全国大学生智能汽车竞赛项目　|　Windows · Unity · QEMU LoongArch Linux · C++17
 
 在没有实体车和龙芯开发板的情况下，使用车载相机、四轮编码器、IMU、红外和测距观测进行完整比赛。Unity 模拟赛场和麦克纳姆轮小车，QEMU 中的 LA464 执行整帧图像处理、视觉识别、定位、建图、寻路、任务调度和四轮控制。Unity 负责相机渲染、无损传输、物理仿真、独立评分与通信故障保护。定位和规划接口不读取裁判的真实坐标。
 
 [安装与运行](INSTALL.md) · [使用手册](USAGE.md) · [发布说明](RELEASE.md) · [地图压力测试](ChuHeOpenCV/Stress.md) · [联仿性能](ChuHeOpenCV/Performance.md) · [成像压力测试](ChuHeOpenCV/Imaging.md) · [整帧视觉](ChuHeOpenCV/FullRGB.md) · [任务状态机](ChuHeOpenCV/LoongMission.md) · [测试与开发路线](ChuHeOpenCV/Roadmap.md)
+
+## 新组员从这里开始
+
+先看[交接清单与代码索引](HANDOVER.md)。本版沿用 v3.16.1 的控制程序。已验证范围是 Windows 上的 Unity 和 QEMU 联仿。实物到货后按[板卡接入、实车移植与验收](HARDWARE.md)推进。当前没有一键刷板或实车运行入口。
+
+| 想完成的任务 | 第一站 |
+| --- | --- |
+| 第一次运行 | [下载发布附件](https://github.com/HoriSama/ChuHe-LoongArch/releases/tag/v3.16.2) → [校验与解压](INSTALL.md) → [跑通第一局](USAGE.md) |
+| 排查比赛失败 | [压力测试与失败回看](ChuHeOpenCV/Stress.md) · [比赛回放](ChuHeOpenCV/Replay.md) |
+| 修改算法 | [模块对应表](HANDOVER.md#从任务找到代码) · [开发版重建](INSTALL.md#开发版) |
+| 硬件到货 | [到货登记](HARDWARE.md#到货登记) → 板端自测 → 板控虚拟车 → 实测数据回放 → 低速实车 |
+| 维护私库 | [权限、资料与发布责任](HANDOVER.md#仓库与发布责任) |
+
+GitHub 网页内以 Logs、Build/Captures 为目标的报告链接需要先解压 Runtime，再在本地打开。旧版专题文档中有些历史路径仅保留作记录。
 
 ## 快速使用
 
