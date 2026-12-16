@@ -1,10 +1,10 @@
 # 楚河寻宝 · 龙芯智能车联合仿真
 
-**v3.14.0**　第二十二届全国大学生智能汽车竞赛项目　|　Windows · Unity · QEMU LoongArch Linux · C++17
+**v3.15.0**　第二十二届全国大学生智能汽车竞赛项目　|　Windows · Unity · QEMU LoongArch Linux · C++17
 
 在没有实体车和龙芯开发板的情况下，使用车载相机、四轮编码器、IMU、红外和测距观测进行完整比赛。Unity 模拟赛场和麦克纳姆轮小车，QEMU 中的 LA464 执行整帧图像处理、视觉识别、定位、建图、寻路、任务调度和四轮控制。Unity 负责相机渲染、无损传输、物理仿真、独立评分与通信故障保护。定位和规划接口不读取裁判的真实坐标。
 
-[安装与运行](INSTALL.md) · [使用手册](USAGE.md) · [发布说明](RELEASE.md) · [成像压力测试](ChuHeOpenCV/Imaging.md) · [整帧视觉](ChuHeOpenCV/FullRGB.md) · [任务状态机](ChuHeOpenCV/LoongMission.md) · [测试与开发路线](ChuHeOpenCV/Roadmap.md)
+[安装与运行](INSTALL.md) · [使用手册](USAGE.md) · [发布说明](RELEASE.md) · [联仿性能](ChuHeOpenCV/Performance.md) · [成像压力测试](ChuHeOpenCV/Imaging.md) · [整帧视觉](ChuHeOpenCV/FullRGB.md) · [任务状态机](ChuHeOpenCV/LoongMission.md) · [测试与开发路线](ChuHeOpenCV/Roadmap.md)
 
 ## 快速使用
 
@@ -25,6 +25,10 @@
 | [ReleaseTools](ReleaseTools/) | 分包、文件检查、私库发布与完整性验证 |
 
 ## 验证范围
+
+v3.15.0 的[性能报告](ChuHeOpenCV/Logs/Performance-1797424449402560100/index.html)对比 v3.14 与 v3.15 在 317 号图的 6 种成像环境，各运行 3 次。36 场全部零罚时。综合干扰的图像载荷中位数减少 61.5%，消息 96 往返由 70.42 降至 16.09 ms，整场实际用时从 64.58 降至 36.87 秒。标准场景整场中位数增加 2.73 秒，详见[测量范围和限制](ChuHeOpenCV/Performance.md)。另附 [42 号综合干扰实录](ChuHeOpenCV/Build/Captures/Replays/20261216-203318-8240494-42/index.html)。
+
+新版[20 场回归](ChuHeOpenCV/Logs/MissionReport-1797424449657547200/index.html)覆盖失位、相机中断、打滑和恢复。17,745 次视觉对照无差异。
 
 v3.14.0 的[成像压力测试](ChuHeOpenCV/Logs/Imaging-1797418346945793500/index.html)在 317 号图运行 6 场，共 3,644 帧，全部零罚时完赛。裁判核对了 510 次已确认的数字，未发现误读。标准场景另测 42 和 43 号图，1,823 次新旧视觉对照无差异。报告随 Runtime 分发。
 

@@ -16,6 +16,10 @@
 | P / 空格 | 暂停 / 制动 |
 | M / R | 随机地图 / 本图重试 |
 
+## 联仿性能测量
+
+v3.15 默认自动选择无损图像编码。日常使用仍然双击 StartDualLoongCV.cmd 或 StartMixedCamera.cmd。退出仿真后运行 TestPerformance.cmd，程序依次跑六种 317 号场景，与 Runtime 内保存的旧版基线比较。打开 Logs/Performance-*/index.html 切换图像载荷、客机处理、图像往返与实际用时。跨电脑和跨时段对比会受机器负载影响，严格对照请用[同机交替测试](ChuHeOpenCV/Performance.md)。
+
 ## 摄像头压力测试
 
 双击 StartMixedCamera.cmd 可直接以综合干扰模式启动双窗口。F2 单独开关镜头畸变、暗角及颗粒，能和成像场景叠加。请在发车前选好场景，F4 批测在启动时复制当前设置。运行中换场景会保留已经建立的地图，完整对照请重新发车。

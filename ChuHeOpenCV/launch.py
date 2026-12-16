@@ -124,13 +124,15 @@ if loongcv:
    client=rgb("RGB_STATS",u)
    if (not all(client[k]==v for k,v in camera.items()) or "RGB_LINK LA464 RGB24" not in u
        or camera["frames"]!=mission[3] or camera["candidates"]!=mapped[2]
-       or int(camera["frames"])!=sum(int(camera[k]) for k in ("raw","rle","missing"))
+       or int(camera["frames"])!=sum(int(camera[k]) for k in ("raw","rle","indexed","missing"))
        or int(camera["bytes"])>int(camera["original"]) or not int(camera["bytes"])
        or int(client["mismatches"]) or "RGB_DIFF" in u):
     raise RuntimeError(("Full frame mismatch",camera,client))
    if os.environ.get("CHUHE_COMPARE_RGB")=="1" and int(client["checks"])!=int(camera["views"])+int(camera["observations"]):
     raise RuntimeError("Incomplete RGB comparison")
-   if os.environ.get("CHUHE_CAMERA")=="raw" and int(camera["rle"]):raise RuntimeError("Unexpected compression")
+   if os.environ.get("CHUHE_CAMERA")=="raw" and int(camera["raw"])+int(camera["missing"])!=int(camera["frames"]):raise RuntimeError("Unexpected compression")
+   if os.environ.get("CHUHE_CAMERA")=="legacy" and int(camera["indexed"]):
+    raise RuntimeError("Unexpected indexed frame")
    print("RGB_PASS",client)
   if os.environ.get("CHUHE_COMPARE_POSE")=="1":
    diff=re.search(r"POSE_COMPARE samples=(\d+) decisions=(\d+) max_mm=([\d.]+) max_deg=([\d.]+)",u)

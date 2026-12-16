@@ -36,6 +36,18 @@ logs=root/'Logs'
 caps=root/'Build/Captures'
 def evidence():
     paths=[]
+    benchmark=['Speed-1797422132235840100','Speed-1797422568179661400',
+               'Speed-1797423428883881200','Speed-1797423428884622400',
+               'Speed-1797423922158313700','Speed-1797423922158995100']
+    for name in benchmark:
+        paths+=files(logs/name)
+    paths.append(logs/'cvbuild-1797422400646734500.txt')
+    paths+=files(logs/'Performance-1797424449402560100')
+    paths+=files(caps/'Replays/20261216-203318-8240494-42')
+    for batch in ('20261216_204213_9833957','20261216_204248_8238026'):
+        paths+=files(caps/'Batch'/batch)
+    for test in ('unit-final','audit','crc','verify-report','legacy','raw'):
+        paths.append(logs/'Perf315'/(test+'.log'))
     imaging=logs/'Imaging-1797418346945793500'
     paths+=files(imaging)
     paths.append(logs/'cvbuild-1797418290397462900.txt')
@@ -43,7 +55,10 @@ def evidence():
         paths.append(logs/'Optics314'/(test+'.log'))
     for batch in ('20261216_183318_1429900','20261216_183540_7123736'):
         paths+=files(caps/'Batch'/batch)
-    for name in ['MissionReport-1797415181334607200','MapReport-1797415684501677600',
+    for name in ['MissionReport-1797424449657547200','MapReport-1797424917537990900',
+                 'LoongPoseReport-1797424917838605000','PlanReport-1797424917292190400',
+                 'Recovery-1797424449941624800','Pose-1797424883834712600',
+                 'MissionReport-1797415181334607200','MapReport-1797415684501677600',
                  'LoongPoseReport-1797415684688365300','PlanReport-1797415684399609000',
                  'Recovery-1797415181436358100','Pose-1797415649223296300',
                  'MissionReport-1797397182415096100','MapReport-1797397182717558100','LoongPoseReport-1797397182888782400','PlanReport-1797397182560593500','Recovery-1797396861402744000','Pose-1797397132202639400','MapReport-1797394038619306800']:
@@ -56,9 +71,11 @@ def evidence():
     paths.append(logs/'Optics314/clean42.log')
     paths.append(logs/'Optics314/mixed42.log')
     paths+=files(caps/'Replays/20261216-185617-2180563-42')
-    stamps.add('1797418569947828600')
+    stamps.update(['1797424928528148100','1797424959155934800'])
+    stamps.update(['1797424904244572700','1797418569947828600','1797424390730163300','1797424434694969500'])
     stamps.update(['1797418531185978400','1797417192725843200','1797417335592354800'])
-    for name in [imaging.name+'/summary.csv','MissionReport-1797415181334607200/missions.csv',
+    for name in [n+'/speed.csv' for n in benchmark]+[imaging.name+'/summary.csv',
+                 'MissionReport-1797424449657547200/missions.csv','MissionReport-1797415181334607200/missions.csv',
                  'MissionReport-1797397182415096100/missions.csv','MapReport-1797394038619306800/boards.csv']:
         with (logs/name).open(encoding='utf-8-sig',newline='') as f:
             for r in csv.DictReader(f):

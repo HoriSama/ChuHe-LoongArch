@@ -89,7 +89,34 @@ class VisionRegression {
         }
         Console.WriteLine("PASS relocalization hold, no RGB, ambiguous scan, retry and mission preservation");
     }
+    static void CheckPalette(){
+        var codec=new PaletteCodec();
+        var rnd=new Random(315);
+        foreach(int width in new[]{160,640,1280}){
+            int pixels=width*(width*3/4);
+            var src=new byte[pixels*3];var dst=new byte[src.Length+48];
+            rnd.NextBytes(src);
+            Require(codec.Encode(src,dst,48)==0,"palette raw fallback");
+            for(int pass=0;pass<3;pass++){
+                for(int i=0;i<pixels;i++){
+                    if(pass==2&&i%7==0)continue;
+                    int v=pass==0?0:rnd.Next(36);
+                    src[i*3]=(byte)(v+pass);src[i*3+1]=(byte)(v*3);src[i*3+2]=(byte)(v+200);
+                }
+                int end=codec.Encode(src,dst,48),tail=48+765+pixels;
+                Require(end>=tail&&end<dst.Length,"palette size");
+                for(int i=0;i<pixels;i++){
+                    int code=dst[48+765+i],ptr=code==255?tail:48+3*code;
+                    if(code==255)tail+=3;
+                    for(int q=0;q<3;q++)Require(src[3*i+q]==dst[ptr+q],"palette loss");
+                }
+                Require(tail==end,"palette literals");
+            }
+        }
+        Console.WriteLine("PALETTE_PASS 160 640 1280 lossless fallback");
+    }
     static void Main(string[] args){
+        CheckPalette();
         var lens=new Optics();var cfg=new Setup{width=160};
         var src=new byte[160*120*3];
         for(int j=0;j<src.Length;j++)src[j]=(byte)((j/3%2)*170+45);

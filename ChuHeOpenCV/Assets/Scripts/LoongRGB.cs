@@ -7,11 +7,17 @@ namespace ChuHe {
         internal readonly bool full=Environment.GetEnvironmentVariable("CHUHE_CAMERA")!="tiles";
         internal readonly bool compareRgb=Environment.GetEnvironmentVariable("CHUHE_COMPARE_RGB")=="1";
         readonly bool raw=Environment.GetEnvironmentVariable("CHUHE_CAMERA")=="raw";
+        readonly bool legacy=Environment.GetEnvironmentVariable("CHUHE_CAMERA")=="legacy";
+        readonly PaletteCodec codec=new PaletteCodec();
+        int rgbIndexed;
+        double encodeMs;
+        readonly System.Collections.Generic.List<double> frameTimes=new System.Collections.Generic.List<double>();
         int rgbFrames,rgbRaw,rgbRuns,rgbMissing,rgbViews,rgbQueries,rgbObjects;
         internal int rgbChecks,rgbDiff;
         long rgbBytes,rgbOriginal;
         double rgbTotal,rgbMax,decodeMs;
         internal void FrameData(byte[] image,int width,double h,double pitch,double vfov,double gain,double warp,double diameter,double pan,bool next){
+            long started=Stopwatch.GetTimestamp();
             if(width<160||width>1280||width%8!=0)throw new IOException("camera size");
             bool missing=image==null||image.Length!=width*(width*3/4)*3;
             writer.Write(width);writer.Write((byte)0);writer.Write(next);writer.Write((ushort)0);
@@ -25,16 +31,29 @@ namespace ChuHe {
             stream.SetLength(start+len);
             var b=stream.GetBuffer();
             int end=start,offset=0;
-            // Lossless RGB triples. A noisy frame falls back to the original bytes.
-            if(!raw)while(offset<len&&end+4<start+len){
+            // Stop RLE early on noisy images. Never send more data than raw RGB.
+            int limit=legacy?len:len/3;
+            // Probe uniformly across the frame instead of encoding a long prefix
+            // before discovering that runs are too short.
+            int changes=0;
+            if(!legacy&&!raw){
+                int step=3*(len/3/128);
+                for(int i=0;i+5<len;i+=step)
+                    if(image[i]!=image[i+3]||image[i+1]!=image[i+4]||image[i+2]!=image[i+5])changes++;
+            }
+            if(!raw&&changes<65)while(offset<len&&end+4<start+limit){
                 byte r=image[offset],g=image[offset+1],blue=image[offset+2];
                 int first=offset;offset+=3;
                 while(offset<len&&offset-first<768&&image[offset]==r&&image[offset+1]==g&&image[offset+2]==blue)offset+=3;
                 b[end++]=r;b[end++]=g;b[end++]=blue;b[end++]=(byte)((offset-first)/3-1);
             }
             if(offset==len){rgbRuns++;b[start-60]=1;}
+            else if(!raw&&!legacy&&(end=codec.Encode(image,b,start))>start){
+                rgbIndexed++;b[start-60]=3;
+            }
             else{rgbRaw++;Buffer.BlockCopy(image,0,b,start,len);end=start+len;}
             rgbBytes+=end-start;stream.SetLength(end);stream.Position=end;
+            encodeMs+=(Stopwatch.GetTimestamp()-started)*1000.0/Stopwatch.Frequency;
         }
         internal int ExchangeRGB(int type){
             long start=Stopwatch.GetTimestamp();
@@ -53,6 +72,7 @@ namespace ChuHe {
             if(type==96){
                 if(++missionEvents==1)log?.Invoke("MISSION_LINK LA464 MIS1");
                 missionMs+=ms;missionMax=Max(missionMax,ms);
+                if(frameTimes.Count<120000)frameTimes.Add(ms);
                 rgbTotal+=ms;rgbMax=Max(rgbMax,ms);decodeMs+=BitConverter.ToUInt32(reply,60)*.001;
                 if(++rgbFrames==1)log?.Invoke("RGB_LINK LA464 RGB24");
                 return 0;
@@ -81,7 +101,52 @@ namespace ChuHe {
             return count;
         }
         void RGBStats(){
-            if(rgbFrames>0)log?.Invoke(FormattableString.Invariant($"RGB_STATS frames={rgbFrames} raw={rgbRaw} rle={rgbRuns} missing={rgbMissing} bytes={rgbBytes} original={rgbOriginal} views={rgbViews} observations={rgbQueries-rgbViews} candidates={rgbObjects} checks={rgbChecks} mismatches={rgbDiff} mean_ms={rgbTotal/rgbFrames:F3} max_ms={rgbMax:F3} decode_ms={decodeMs/rgbFrames:F3}"));
+            if(rgbFrames==0)return;
+            frameTimes.Sort();
+            double p95=frameTimes[(int)(.95*frameTimes.Count)];
+            log?.Invoke(FormattableString.Invariant($"RGB_STATS frames={rgbFrames} raw={rgbRaw} rle={rgbRuns} indexed={rgbIndexed} missing={rgbMissing} bytes={rgbBytes} original={rgbOriginal} views={rgbViews} observations={rgbQueries-rgbViews} candidates={rgbObjects} checks={rgbChecks} mismatches={rgbDiff} mean_ms={rgbTotal/rgbFrames:F3} max_ms={rgbMax:F3} decode_ms={decodeMs/rgbFrames:F3} encode_ms={encodeMs/rgbFrames:F3} p95_ms={p95:F3}"));
+        }
+    }
+    // Mode 3: 255 RGB entries, a byte per pixel, then RGB literals in escape order.
+    // Sampled collisions can affect size but a full 24-bit comparison prevents colour loss.
+    internal sealed class PaletteCodec {
+        const int Buckets=8192;
+        readonly int[] keys=new int[Buckets],votes=new int[Buckets];
+        readonly byte[] slots=new byte[Buckets];
+        static int Hash(int v)=>(int)(unchecked((uint)v*2654435769u)>>19);
+        public int Encode(byte[] src,byte[] dst,int start){
+            int limit=start+src.Length;
+            int plane=start+765,tail=plane+src.Length/3;
+            if(tail>=limit)return 0;
+            Array.Clear(votes,0,Buckets);
+            // Weighted cancellation keeps common colours even when two keys hash alike.
+            for(int i=0;i<src.Length;i+=3*19){
+                int key=src[i]|src[i+1]<<8|src[i+2]<<16;
+                int h=Hash(key);
+                if(votes[h]==0)keys[h]=key;
+                votes[h]+=keys[h]==key?1:-1;
+            }
+            Array.Clear(dst,start,765);
+            int count=0;
+            for(int cutoff=64;cutoff>=1&&count<255;cutoff/=4){
+                for(int h=0;h<Buckets&&count<255;h++){
+                    if(votes[h]<cutoff)continue;
+                    votes[h]=-1;slots[h]=(byte)count;
+                    int k=keys[h],j=start+3*count++;
+                    dst[j]=(byte)k;dst[j+1]=(byte)(k>>8);dst[j+2]=(byte)(k>>16);
+                }
+            }
+            for(int i=0;i<src.Length;i+=3){
+                int key=src[i]|src[i+1]<<8|src[i+2]<<16;
+                int h=Hash(key);
+                if(keys[h]==key&&votes[h]<0)dst[plane++]=slots[h];
+                else{
+                    if(tail+3>=limit)return 0;
+                    dst[plane++]=255;
+                    dst[tail++]=(byte)key;dst[tail++]=(byte)(key>>8);dst[tail++]=(byte)(key>>16);
+                }
+            }
+            return tail;
         }
     }
     public sealed partial class VisionPilot {

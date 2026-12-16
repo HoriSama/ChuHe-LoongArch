@@ -29,16 +29,26 @@ struct Tile {
 static_assert(sizeof(Tile)==112&&sizeof(Result)==4&&sizeof(Header)==16);
 static uint32_t crc(const void* ptr,size_t n){
     static const auto table=[](){
-        array<uint32_t,256> t{};
-        for(unsigned i=0;i<t.size();i++){
+        array<uint32_t,1024> t{};
+        for(unsigned i=0;i<256;i++){
             uint32_t k=i;
             for(int b=0;b<8;b++)k=(k>>1)^((k&1)?0xedb88320u:0);
             t[i]=k;
+        }
+        for(unsigned i=256;i<t.size();i++){
+            uint32_t k=t[i-256];t[i]=t[k&255]^(k>>8);
         }
         return t;
     }();
     auto p=static_cast<const uint8_t*>(ptr);
     uint32_t v=~0u;
+    // Slice four bytes per iteration on the little-endian LoongArch guest.
+    while(n>=4){
+        uint32_t word;memcpy(&word,p,4);word^=v;
+        v=table[768+(word&255)]^table[512+((word>>8)&255)]^
+          table[256+((word>>16)&255)]^table[word>>24];
+        p+=4;n-=4;
+    }
     while(n--)v=table[(v^*p++)&255]^(v>>8);
     return ~v;
 }
@@ -173,6 +183,7 @@ static Result recognize(const Tile& t,const cv::Mat& pixels,const cv::Mat& patch
 }
 #include "frame.hpp"
 static int test(){
+    require(crc("123456789",9)==0xcbf43926u);
     camera::tests();
     mission::tests();navigation::tests();mapping::tests();localization::tests();
     Tile t{};t.width=t.height=1024;t.w=t.h=1024;t.gain=1;t.dz=.22;
@@ -277,11 +288,13 @@ int main(int argc,char**argv){
         if(!transfer(fd,&req,sizeof req,false))break;
         if(req.id!=magic||req.seq!=seq+1||req.bytes>4194304||req.count==91||req.count>camera::detect)return 6;
         seq++;
-        buf.resize(sizeof req+req.bytes+4);
+        // Keep the high water mark between tiny control messages and large frames.
+        const size_t packet=sizeof req+req.bytes+4;
+        if(buf.size()<packet)buf.resize(packet);
         memcpy(buf.data(),&req,sizeof req);
         if(!transfer(fd,buf.data()+sizeof req,req.bytes+4,false))return 7;
-        uint32_t sum;memcpy(&sum,buf.data()+buf.size()-4,4);
-        if(crc(buf.data(),buf.size()-4)!=sum)return 8;
+        uint32_t sum;memcpy(&sum,buf.data()+packet-4,4);
+        if(crc(buf.data(),packet-4)!=sum)return 8;
         if(!req.count){
             if(req.bytes)return 9;
             break;
@@ -364,14 +377,14 @@ int main(int argc,char**argv){
                 auto route=planner.drive({p,p+req.bytes},points);
                 size_t size=sizeof route+points->size()*sizeof(localization::V);
                 Header h{magic,seq,uint32_t(size),navigation::type};
-                buf.resize(20+size);
+                if(buf.size()<20+size)buf.resize(20+size);
                 memcpy(buf.data(),&h,16);
                 memcpy(buf.data()+16,&route,sizeof route);
                 if(!points->empty())memcpy(buf.data()+16+sizeof route,points->data(),size-sizeof route);
                 auto check=crc(buf.data(),16+size);
                 if(planner.steps==150&&argc==2&&!strcmp(argv[1],"drivecar-cv-plan"))check^=1;
                 memcpy(buf.data()+16+size,&check,4);
-                if(!transfer(fd,buf.data(),buf.size(),true))return 18;
+                if(!transfer(fd,buf.data(),20+size,true))return 18;
             }catch(const exception &e){printf("PLAN_ERROR %s\n",e.what());return 17;}
             continue;
         }

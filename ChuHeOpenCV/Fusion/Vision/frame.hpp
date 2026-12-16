@@ -9,12 +9,24 @@ constexpr unsigned capture=96, detect=97;
 constexpr double digitHeight=.00930;
 using Bytes=vector<uint8_t>;
 
-static uint8_t classify(int R,int G,int B,double gain){
+static uint8_t classifyScaled(int R,int G,int B,double gain){
     double r=R/gain,g=G/gain,b=B/gain;
     if(r>100&&r-max(g,b)>45)return localization::Red;
     if(b>r*1.65&&b>39&&g>r*1.25)return localization::Blue;
     if(max(r,max(g,b))<75)return localization::Dark;
     if(min(r,min(g,b))>min(152.,235/gain)&&abs(r-b)<40)return localization::Paint;
+    if(r>=83&&r<128&&abs(b-r)<26)return localization::Grey;
+    return localization::Other;
+}
+
+// Default gain uses the same thresholds with integer comparisons. This also
+// bounds raw fallback cost on noisy images with very few repeated colours.
+static uint8_t classify(int r,int g,int b,double gain){
+    if(gain!=1.)return classifyScaled(r,g,b,gain);
+    if(r>100&&r-max(g,b)>45)return localization::Red;
+    if(b*20>r*33&&b>39&&g*4>r*5)return localization::Blue;
+    if(max(r,max(g,b))<75)return localization::Dark;
+    if(min(r,min(g,b))>152&&abs(r-b)<40)return localization::Paint;
     if(r>=83&&r<128&&abs(b-r)<26)return localization::Grey;
     return localization::Other;
 }
@@ -33,7 +45,7 @@ struct Exposure {
         return true;
     }
 };
-static bool compensate(cv::Mat& image,double gain,Exposure* history=nullptr){
+static bool correction(const cv::Mat& image,double gain,Exposure* history,uint8_t *table){
     int hist[256]={},n=0;
     for(int y=0;y<image.rows;y+=7){
         const auto *row=image.ptr<uint8_t>(y);
@@ -56,9 +68,13 @@ static bool compensate(cv::Mat& image,double gain,Exposure* history=nullptr){
     if(!dim&&!glare)return false;
     double black=glare?max(0,low-9):0;
     double scale=dim?min(3.,white/high):.86;
-    uint8_t table[256];
     for(int i=0;i<256;i++)
         table[i]=glare&&i>=251?255:cv::saturate_cast<uint8_t>((i-black)*scale);
+    return true;
+}
+static bool compensate(cv::Mat& image,double gain,Exposure* history=nullptr){
+    uint8_t table[256];
+    if(!correction(image,gain,history,table))return false;
     for(int y=0;y<image.rows;y++){
         auto p=image.ptr<uint8_t>(y);
         for(int i=0;i<3*image.cols;i++)p[i]=table[p[i]];
@@ -72,10 +88,43 @@ struct Frame {
     uint8_t hi=0,lo=0;
     bool next=false,adjusted=false;
     unsigned mode=0;
+    // Expand exact RGB first so exposure sees the same 7x7 samples as raw and RLE.
+    // Classify each palette colour once. Escapes retain their own RGB triple.
+    void indexed(Input in,localization::Image& cam){
+        constexpr size_t paletteBytes=255*3;
+        const size_t n=rgb.total();
+        const size_t size=in.end-in.p;
+        require(size>=paletteBytes+n&&size<3*n&&(size-paletteBytes-n)%3==0);
+        const auto *palette=in.p,*codes=palette+paletteBytes,*literal=codes+n;
+        auto *dst=rgb.data;
+        for(size_t i=0;i<n;i++,dst+=3){
+            unsigned code=codes[i];
+            if(code==255){
+                require(literal!=in.end);
+                memcpy(dst,literal,3);literal+=3;
+            }else memcpy(dst,palette+code*3,3);
+        }
+        require(literal==in.end);
+        uint8_t table[256],labels[255];
+        adjusted=correction(rgb,gain,&history,table);
+        if(!adjusted)for(int j=0;j<256;j++)table[j]=j;
+        for(int j=0;j<255;j++){
+            auto *p=palette+j*3;
+            labels[j]=classify(table[p[0]],table[p[1]],table[p[2]],gain);
+        }
+        dst=rgb.data;
+        for(size_t i=0;i<n;i++,dst+=3){
+            if(adjusted){
+                dst[0]=table[dst[0]];dst[1]=table[dst[1]];dst[2]=table[dst[2]];
+            }
+            unsigned code=codes[i];
+            cam.ink[i]=code==255?classify(dst[0],dst[1],dst[2],gain):labels[code];
+        }
+    }
     void load(Input in,localization::Image& cam,bool launched){
         int w=in.read<int32_t>();
         mode=in.read<uint8_t>();auto flag=in.read<uint8_t>();
-        require(w>=160&&w<=1280&&w%8==0&&mode<=2&&flag<=1&&!in.read<uint16_t>());
+        require(w>=160&&w<=1280&&w%8==0&&mode<=3&&flag<=1&&!in.read<uint16_t>());
         next=flag;
         cam.w=w;cam.h=w*3/4;cam.height=in.number();
         double pitch=in.number(),vfov=in.number();
@@ -90,7 +139,8 @@ struct Frame {
         const size_t count=rgb.total();
         cam.ink.resize(count);
         auto *dst=rgb.data;
-        if(mode==0){
+        if(mode==3)indexed(in,cam);
+        else if(mode==0){
             require(size_t(in.end-in.p)==3*count);
             memcpy(dst,in.p,3*count);
             adjusted=compensate(rgb,gain,&history);
@@ -232,7 +282,7 @@ struct Detector {
 
 struct Service {
     Lane lanes[2];
-    unsigned frames=0,raw=0,runs=0,missing=0,views=0,observations=0,objects=0;
+    unsigned frames=0,raw=0,runs=0,indexed=0,missing=0,views=0,observations=0,objects=0;
     uint64_t bytes=0,original=0;
     unsigned corrected=0;
     void reset(unsigned k){lanes[k]=Lane{};}
@@ -240,7 +290,7 @@ struct Service {
         auto& l=lanes[k];auto &f=l.current;
         f.load(in,t.cam,t.launched);
         l.full=true;l.ready=f.hi>=4;
-        corrected+=f.adjusted;frames++;raw+=!f.mode;runs+=f.mode==1;missing+=f.mode==2;
+        corrected+=f.adjusted;frames++;raw+=!f.mode;runs+=f.mode==1;indexed+=f.mode==3;missing+=f.mode==2;
         bytes+=in.end-in.p-64;original+=3*f.rgb.total();
         return f;
     }
@@ -267,14 +317,17 @@ struct Service {
     }
     void report()const{
         printf("OPTICS_EXIT adjusted=%u frames=%u\n",corrected,frames);
-        printf("RGB_EXIT frames=%u raw=%u rle=%u missing=%u bytes=%llu original=%llu views=%u observations=%u candidates=%u\n",
-               frames,raw,runs,missing,(unsigned long long)bytes,(unsigned long long)original,views,observations,objects);
+        printf("RGB_EXIT frames=%u raw=%u rle=%u indexed=%u missing=%u bytes=%llu original=%llu views=%u observations=%u candidates=%u\n",
+               frames,raw,runs,indexed,missing,(unsigned long long)bytes,(unsigned long long)original,views,observations,objects);
     }
 };
 inline void tests(){
     require(classify(230,0,0,1)==localization::Red&&classify(10,60,160,1)==localization::Blue&&
             classify(255,255,255,1)==localization::Paint&&classify(100,100,100,1)==localization::Grey&&
             classify(10,10,10,1)==localization::Dark);
+    for(int r=0;r<=255;r++)for(int g:{0,74,75,152,153,255,r*5/4,r*5/4+1})
+        for(int blue=0;blue<=255;blue++)
+            if(g<=255)require(classify(r,g,blue,1.)==classifyScaled(r,g,blue,1.));
     Exposure history;
     require(history.allow(true,false));
     require(!history.allow(false,true));
@@ -295,6 +348,37 @@ inline void tests(){
     bytes.insert(bytes.end(),reference.data,reference.data+57600);
     f.load({bytes.data(),bytes.data()+bytes.size()},t.cam,false);
     require(memcmp(f.rgb.data,reference.data,57600)==0&&t.cam.ink==expected);
+    // Exercise first/last escapes, full palette, exposure and all colour classes.
+    for(int light:{0,1,2}){
+        Bytes packed(b.begin(),b.begin()+64);packed[4]=3;
+        Bytes raw(bytes.begin(),bytes.begin()+64),literals;
+        for(int i=0;i<765;i++){
+            int h=(i/3*71+i%3*17)%256;
+            packed.push_back(light==1?h/2:light==2?95+h*160/255:h);
+        }
+        for(int i=0;i<19200;i++){
+            int j=i%256;
+            if(i==0||i==19199)j=255;
+            packed.push_back(j);
+            for(int c=0;c<3;c++){
+                uint8_t x=j<255?packed[64+3*j+c]:uint8_t(111+30*c);
+                raw.push_back(x);if(j==255)literals.push_back(x);
+            }
+        }
+        packed.insert(packed.end(),literals.begin(),literals.end());
+        Frame pair[2];localization::Image a[2];
+        pair[0].load({raw.data(),raw.data()+raw.size()},a[0],false);
+        pair[1].load({packed.data(),packed.data()+packed.size()},a[1],false);
+        require(pair[0].adjusted==pair[1].adjusted&&pair[0].hi==pair[1].hi&&pair[0].lo==pair[1].lo);
+        require(memcmp(pair[0].rgb.data,pair[1].rgb.data,57600)==0&&a[0].ink==a[1].ink);
+        for(int delta:{-10000,-3,-1,3}){
+            Bytes bad=packed;bad.resize(bad.size()+delta);bool rejected=false;
+            try{pair[1].load({bad.data(),bad.data()+bad.size()},a[1],false);}
+            catch(const runtime_error&){rejected=true;}
+            require(rejected);
+        }
+    }
+    puts("PALETTE_UNIT_PASS lossless exposure classes bounds");
     Lane l;l.current=f;l.save();require(l.mask==1);
     f.rgb.setTo(cv::Scalar(0,0,0));require(l.opening[0].rgb.data[0]==20);
     for(int extra:{-1,4}){

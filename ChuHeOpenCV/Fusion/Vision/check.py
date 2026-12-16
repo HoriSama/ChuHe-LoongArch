@@ -54,7 +54,7 @@ if __name__=="__main__":
     if mode=="setup":
         sp.run([py,"Fusion/Vision/fetch.py"],check=True)
         guest("cvsetup","CV_SETUP_OK")
-    elif mode=="build":guest("cvbuild","OPTICS_UNIT_PASS","RGB_UNIT_PASS","MISSION_UNIT_PASS","PLAN_UNIT_PASS","MAP_UNIT_PASS","POSE_UNIT_PASS","CV_UNIT_PASS","CV_BUILD_OK")
+    elif mode=="build":guest("cvbuild","PALETTE_UNIT_PASS","OPTICS_UNIT_PASS","RGB_UNIT_PASS","MISSION_UNIT_PASS","PLAN_UNIT_PASS","MAP_UNIT_PASS","POSE_UNIT_PASS","CV_UNIT_PASS","CV_BUILD_OK")
     elif mode=="replay":replay()
     elif mode=="stress":replay(True)
     elif mode=="faults":
