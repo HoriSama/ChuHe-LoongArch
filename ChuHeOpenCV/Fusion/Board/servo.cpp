@@ -1,3 +1,4 @@
+#include "board_config.hpp"
 #include "control.hpp"
 #include <arpa/inet.h>
 #include <string.h>
@@ -106,10 +107,12 @@ int main(int argc, char **argv) {
   sockaddr_in a{};
   a.sin_family = AF_INET;
   a.sin_port = htons(argc>1 && !strcmp(argv[1],"panel") ? 18624 : 18623);
-  inet_pton(AF_INET, "192.168.2.10", &a.sin_addr);
+  inet_pton(AF_INET, PC_IP, &a.sin_addr);
   if (connect(fd,(sockaddr*)&a,sizeof a)) return 6;
   Servo ctrl;
-  int handshakeMisses=0;
+  int handshakeMisses=0, duplicates=0;
+  Request previous{};
+  Command cached{};
   auto tx = [&](Command c) {
     c.crc = Communication::crc(c);
     auto n=sendto(fd, &c, sizeof c, 0, (sockaddr *)&a, sizeof a);
@@ -139,9 +142,18 @@ int main(int argc, char **argv) {
     if (n==sizeof s && s.flags == 3 && s.magic == 0x32464843 && s.seq == ctrl.last + 1 &&
         s.crc == Communication::crc(s))
       continue;
+    // Re-send the last reply only for a byte-identical race request.
+    // Bound duplicate traffic so it cannot keep a stopped session alive.
+    if(n==sizeof s && ctrl.last>0 && s.seq==ctrl.last &&
+       !memcmp(&s,&previous,sizeof s) && duplicates++<2){
+      if(!tx(cached))return 4;
+      continue;
+    }
     auto c = ctrl.step(s, n==sizeof packet ? &packet : nullptr);
+    duplicates=0;
+    if(n==sizeof s && !c.fault){previous=s;cached=c;}
     if (c.seq % 100 == 0 || c.fault || c.state == 2)
-      printf("LS2K1000 step=%d pose=%.3f,%.3f target=%d,%d PWM=%d,%d,%d,%d "
+      printf("BOARD step=%d pose=%.3f,%.3f target=%d,%d PWM=%d,%d,%d,%d "
              "state=%d fault=%d\n",
              c.seq, ctrl.pose.x, ctrl.pose.y, s.forward, s.right, c.pwm[0],
              c.pwm[1], c.pwm[2], c.pwm[3], c.state, c.fault);

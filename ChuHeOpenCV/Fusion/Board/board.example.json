@@ -1,0 +1,9 @@
+{
+  "port": "COM8",
+  "baud": 115200,
+  "hostname": "ls2k1000",
+  "pc": "192.168.2.10",
+  "board": "192.168.2.20",
+  "camera": "/dev/video0",
+  "opencv": "loongos452"
+}

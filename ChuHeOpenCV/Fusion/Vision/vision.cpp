@@ -14,7 +14,7 @@
 #include <arpa/inet.h>
 #include <unistd.h>
 #include <netinet/tcp.h>
-#if defined(CHUHE_BOARD) && CV_VERSION_MINOR >= 10
+#if defined(CHUHE_LOONGOS452) && CV_VERSION_MINOR >= 10
 // The LoongOS 4.5.2 library exports the original six-argument overload.
 namespace cv {void GaussianBlur(InputArray,OutputArray,Size,double,double,int);}
 #endif
@@ -170,7 +170,7 @@ static Result recognize(const Tile& t,const cv::Mat& pixels,const cv::Mat& patch
             // bezel, margin and two-frame checks for the recovered hypothesis.
             if(out.digit<0&&patch.total()<=65536&&patch.rows>=5&&patch.cols>=5){
                 cv::Mat smooth,sharp;
-#if defined(CHUHE_BOARD) && CV_VERSION_MINOR >= 10
+#if defined(CHUHE_LOONGOS452) && CV_VERSION_MINOR >= 10
                 void (*blur45)(cv::InputArray,cv::OutputArray,cv::Size,double,double,int)=cv::GaussianBlur;
                 blur45(patch,smooth,cv::Size(5,5),1.2,0,cv::BORDER_DEFAULT);
 #else

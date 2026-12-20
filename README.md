@@ -1,6 +1,6 @@
 # 楚河寻宝 · 龙芯智能车联合仿真
 
-**v4.9.0 本地实板联仿版**　已接入实体龙芯整帧视觉、定位、建图、规划、任务调度和四轮闭环。双击 ChuHeOpenCV/StartBoardRace.cmd 运行。见[实体龙芯联仿说明](ChuHeOpenCV/Fusion/Board/README.md)和[实测报告](ChuHeOpenCV/Fusion/Board/Results.md)。以下为原 QEMU 交接版说明。
+**v4.9.1 · 实体龙芯联仿与摄像头**　从[v4.9.1 发布页](https://github.com/HoriSama/ChuHe-LoongArch/releases/tag/v4.9.1)下载 ChuHe-v4.9.1-Board.zip。先看[2K0300、2K0301 与其他板卡接入指南](ChuHeOpenCV/Fusion/Board/Porting.md)，再选择 [完整比赛](ChuHeOpenCV/Fusion/Board/README.md) 或 [真实相机预览与 UDP 测试](ChuHeOpenCV/Fusion/RealCamera/README.md)。实测为 2K1000 系列板，其他型号待验证。见[测试结果](ChuHeOpenCV/Fusion/Board/Results.md)。
 
 **v3.16.2 · 交接文档版**　第二十二届全国大学生智能汽车竞赛项目　|　Windows · Unity · QEMU LoongArch Linux · C++17
 
@@ -10,7 +10,7 @@
 
 ## 新组员从这里开始
 
-先看[交接清单与代码索引](HANDOVER.md)。本版沿用 v3.16.1 的控制程序。已验证范围是 Windows 上的 Unity 和 QEMU 联仿。实物到货后按[板卡接入、实车移植与验收](HARDWARE.md)推进。当前没有一键刷板或实车运行入口。
+有开发板的组员请先按上面的换板指南操作。没有开发板时，可用下面的 v3.16.2 QEMU 环境。实车布线和驱动另见[实物接入指南](HARDWARE.md)。
 
 | 想完成的任务 | 第一站 |
 | --- | --- |
@@ -18,13 +18,13 @@
 | 排查比赛失败 | [压力测试与失败回看](ChuHeOpenCV/Stress.md) · [比赛回放](ChuHeOpenCV/Replay.md) |
 | 修改算法 | [模块对应表](HANDOVER.md#从任务找到代码) · [开发版重建](INSTALL.md#开发版) |
 | 硬件到货 | [到货登记](HARDWARE.md#到货登记) → 板端自测 → 板控虚拟车 → 实测数据回放 → 低速实车 |
-| 维护私库 | [权限、资料与发布责任](HANDOVER.md#仓库与发布责任) |
+| 维护仓库 | [权限、资料与发布责任](HANDOVER.md#仓库与发布责任) |
 
 GitHub 网页内以 Logs、Build/Captures 为目标的报告链接需要先解压 Runtime，再在本地打开。旧版专题文档中有些历史路径仅保留作记录。
 
-## 快速使用
+## QEMU 快速使用（v3.16.2）
 
-1. 从同一个私有 Release 获取 Source 和 Runtime 两个压缩包，解压到同一目录。开发工具和基础虚拟机另见 Development 包。
+1. 从v3.16.2 Release 获取 Source 和 Runtime 两个压缩包，解压到同一目录。开发工具和基础虚拟机另见 Development 包。
 2. 按安装说明准备 Windows 上的 Python 和 QEMU，运行 Verify.cmd。
 3. 双击 [StartDualLoongCV.cmd](ChuHeOpenCV/StartDualLoongCV.cmd)，等待连接后按 **5**。按 **F4** 批测，**F8** 看回放，**F10** 请求重定位。
 4. 按 **F1** 点击成像按钮切换干扰。也可直接使用 [StartMixedCamera.cmd](ChuHeOpenCV/StartMixedCamera.cmd)。

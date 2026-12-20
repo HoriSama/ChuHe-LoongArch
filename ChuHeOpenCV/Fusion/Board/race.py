@@ -1,14 +1,14 @@
 from validate import check
 import argparse,threading,os,sys,time,subprocess,socket,select,re,struct,zlib,json
 from time import perf_counter as now
-from deploy import here,host,shell,deploy
+from deploy import here,host,shell,deploy,pc
 root=here.parents[1]
 def require(ok,msg):
     if not ok:raise RuntimeError(msg)
 
-def relay(folder,key,fault):
+def relay(folder,key,fault,drop):
     with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as net,socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as ui:
-        net.bind(('192.168.2.10',18623))
+        net.bind((pc,18623))
         net.connect((host,18624))
         ui.connect(('127.0.0.1',18623))
         net.settimeout(6)
@@ -17,11 +17,12 @@ def relay(folder,key,fault):
         shell(cmd,240)
         first=net.recv(128)
         require(len(first)==36 and struct.unpack_from('<i',first,4)[0]==0,'servo handshake')
-        with socket.create_connection((host,18627),4) as cv,socket.create_connection(('127.0.0.1',18625),4) as unity:
+        with socket.create_connection((host,18627),4,source_address=(pc,0)) as cv,socket.create_connection(('127.0.0.1',18625),4) as unity:
             for s in (cv,unity):s.setsockopt(socket.IPPROTO_TCP,socket.TCP_NODELAY,1)
             ui.send(first)
             start=now()
             delays=[]
+            retries=0
             peers={cv:unity,unity:cv}
             stop=False
             while peers or not stop:
@@ -39,13 +40,29 @@ def relay(folder,key,fault):
                         require(len(req)==56,'request size')
                         seq,flags=struct.unpack_from('<ixxxxi',req,4)
                         t=now()
-                        net.send(req)
-                        if flags==3:continue
-                        net.settimeout(1)
-                        a=net.recv(128)
+                        if flags==3:
+                            net.send(req)
+                            continue
+                        # Three 40 ms windows fit within the Unity 250 ms watchdog.
+                        for attempt in range(3):
+                            if attempt:retries+=1
+                            received=False
+                            net.send(req)
+                            end=now()+.04
+                            while now()<end:
+                                net.settimeout(max(.001,end-now()))
+                                try:a=net.recv(128)
+                                except socket.timeout:break
+                                fields=struct.unpack('<8iI',a)
+                                require(fields[0]==0x31444d43 and zlib.crc32(a[:-4])==fields[-1] and fields[7]==0,fields)
+                                if fields[1]==seq-1:continue
+                                require(fields[1]==seq==len(delays)+1,fields)
+                                if drop and seq==350 and not attempt:continue
+                                received=True
+                                break
+                            if received:break
+                        else:raise TimeoutError(f'No PWM for step {seq}')
                         delays.append((now()-t)*1000)
-                        fields=struct.unpack('<8iI',a)
-                        require(zlib.crc32(a[:-4])==fields[-1] and fields[1]==seq==len(delays) and fields[7]==0,fields)
                         if flags==2:
                             require(fields[2:7]==(0,0,0,0,2),'stop')
                             stop=True
@@ -56,9 +73,9 @@ def relay(folder,key,fault):
                         else:
                             peers.pop(s).shutdown(socket.SHUT_WR)
                 require(now()-start<165,'race timeout')
-            return len(delays)-1,round(sorted(delays)[int(len(delays)*.95)],3)
-def race(seed,folder,recover=False,fault=False):
-    label='crc' if fault else 'recover' if recover else ''
+            return len(delays)-1,round(sorted(delays)[int(len(delays)*.95)],3),retries
+def race(seed,folder,recover=False,fault=False,drop=False):
+    label='drop' if drop else 'crc' if fault else 'recover' if recover else ''
     key=('board' if folder else 'qemu')+label+str(seed)+'-'+time.strftime('%Y%m%d-%H%M%S')
     print(key,flush=True)
     out=here/'runs'/key
@@ -89,7 +106,7 @@ def race(seed,folder,recover=False,fault=False):
     watcher.start()
     guest=out/'guest.log'
     if folder:
-        try:counts=relay(folder,key,fault)
+        try:counts=relay(folder,key,fault,drop)
         finally:
             time.sleep(.5)
             msg=shell(f'cd {folder} && cat {key}.rc && grep --color=never -E "^(LOONG_CV|[A-Z]+_EXIT|MISSION_LOST|MISSION_FIXED)" {key}.cv && tail -2 {key}.pid',1500)
@@ -113,7 +130,8 @@ def race(seed,folder,recover=False,fault=False):
     result.update(seed=seed,wall=round(times['end']-times['linked'],3),total=round(times['end']-t,3))
     if folder:
         require(counts[0]==round(result['sim']*100),counts)
-        result.update(pwm=counts[0],udp_p95_ms=counts[1])
+        if drop:require(counts[2]>0,'missing injected retry')
+        result.update(pwm=counts[0],udp_p95_ms=counts[1],retries=counts[2])
     (out/'result.json').write_text(json.dumps(result,indent=2))
     print('PASS',key,result,flush=True)
 if __name__=='__main__':
@@ -123,8 +141,9 @@ if __name__=='__main__':
     modes=parser.add_mutually_exclusive_group()
     modes.add_argument('--recover',action='store_true')
     modes.add_argument('--crc',action='store_true')
+    modes.add_argument('--drop',action='store_true')
     args=parser.parse_args()
-    if args.crc and args.qemu:parser.error('Use launch.py for QEMU fault tests')
+    if (args.crc or args.drop) and args.qemu:parser.error('Use launch.py for QEMU fault tests')
     if any(not 0<=x<=999999999 for x in args.seeds):parser.error('Invalid map')
     folder=None if args.qemu else deploy()
-    for seed in args.seeds or [317]:race(seed,folder,args.recover,args.crc)
+    for seed in args.seeds or [317]:race(seed,folder,args.recover,args.crc,args.drop)

@@ -1,10 +1,12 @@
 # 安装与重建
 
-实体龙芯本地版另需 COM8、直连网口、LoongOS 4.5.2 版 OpenCV 库以及开发包内的 OpenCV 头文件。按[实体龙芯联仿说明](ChuHeOpenCV/Fusion/Board/README.md)检查，首次启动自动在板端临时目录编译。
+## v4.9.1 实板联仿
 
-## 先选择一种安装方式
+在[v4.9.1 发布页](https://github.com/HoriSama/ChuHe-LoongArch/releases/tag/v4.9.1)下载 Board 压缩包并解压到新目录。按[2K0300、2K0301 与其他板卡接入指南](ChuHeOpenCV/Fusion/Board/Porting.md)准备 Windows、板端和本地配置。实板入口不需要旧版虚拟硬盘或 Verify.cmd。只下载 GitHub 源代码时需另行构建播放器，并为原板兼容模式准备头文件包。
 
-在 [私库发布页](https://github.com/HoriSama/ChuHe-LoongArch/releases/tag/v3.16.2) 使用自己的 GitHub 账号下载。若链接显示 404，先确认已登录且已接受私库邀请。解压到新目录，保留下载原件。
+## v3.16.2 QEMU 安装步骤
+
+在 [v3.16.2 发布页](https://github.com/HoriSama/ChuHe-LoongArch/releases/tag/v3.16.2) 下载。解压到新目录，保留下载原件。
 
 | 用途 | 需要的文件 |
 | --- | --- |

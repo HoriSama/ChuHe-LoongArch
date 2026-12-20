@@ -27,9 +27,12 @@ public sealed partial class LoongDrive : IDisposable {
                               ? "WAIT"
                               : "100 Hz sim   PWM " + string.Join("  ", pwm);
   public LoongDrive(Trial t,bool dedicated=false) {
-    udp=new UdpClient(new IPEndPoint(IPAddress.Loopback,dedicated?18624:18623));
+    bool external=Environment.GetEnvironmentVariable("CHUHE_LOONG_EXTERNAL")=="1";
+    var bind=external?IPAddress.Any:IPAddress.Loopback;
+    udp=new UdpClient(new IPEndPoint(bind,dedicated?18624:18623));
     Bind(t);
-    Debug.Log("FUSION_READY");
+    Debug.Log("FUSION_READY mode="+(external?"external":"loopback")+
+              " port="+(dedicated?18624:18623));
   }
   public void Bind(Trial t) {
     Brake();

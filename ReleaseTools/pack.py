@@ -110,6 +110,21 @@ def evidence():
     return paths
 if __name__=='__main__':
     modes=sys.argv[1:] or ['Runtime','Development','Source']
+    if 'Board' in modes:
+        # Public hardware-in-loop bundle. Never include local captures or VM disks.
+        keep=('ChuHeOpenCV/Fusion/Board/', 'ChuHeOpenCV/Fusion/RealCamera/',
+              'ChuHeOpenCV/Fusion/Vision/', 'ChuHeOpenCV/Clients/')
+        items=[p for p in tracked() if p.as_posix().startswith(keep) or
+               (p.parent==root and (p.name.startswith('V4') or p.name in
+                ['StartBoardRace.cmd','StartRealCamera.cmd']))]
+        items += [Path('src/control.hpp'),Path('VERSION'),root/'Fusion/Vision/packages/opencv-dev-4.13.0-r1.apk']
+        for name in ('ChuHe.exe','UnityPlayer.dll','UnityCrashHandler64.exe','ChuHe_Data','MonoBleedingEdge'):
+            items+=files(root/'Build'/name)
+        forbidden={'runs','captures','logs','board.local.json'}
+        for f in items:
+            if forbidden.intersection(x.lower() for x in f.parts) or f.suffix.lower() in ('.pdb','.log','.qcow2'):
+                raise ValueError(f)
+        pack('Board',items)
     if 'Runtime' in modes:
         items=[p for p in files(root/'Build') if 'Captures' not in p.parts]
         items+=[root/'Windows/ChassisMonitor.exe',root/'Fusion/servo']

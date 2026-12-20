@@ -385,6 +385,7 @@ namespace ChuHe
                 drive.Paint(ui,d);
             }
             GUI.matrix=prev;
+            if(DV20Preview.Active)DV20Preview.Active.DrawPreview();
         }
         void OnApplicationFocus(bool active){
             if(!active&&!chassisTest)drive?.Halt();
