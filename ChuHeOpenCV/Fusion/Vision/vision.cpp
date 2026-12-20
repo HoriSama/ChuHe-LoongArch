@@ -14,6 +14,10 @@
 #include <arpa/inet.h>
 #include <unistd.h>
 #include <netinet/tcp.h>
+#if defined(CHUHE_BOARD) && CV_VERSION_MINOR >= 10
+// The LoongOS 4.5.2 library exports the original six-argument overload.
+namespace cv {void GaussianBlur(InputArray,OutputArray,Size,double,double,int);}
+#endif
 using namespace std;
 using Clock=chrono::steady_clock;
 constexpr uint32_t magic=0x3156434c;
@@ -166,7 +170,12 @@ static Result recognize(const Tile& t,const cv::Mat& pixels,const cv::Mat& patch
             // bezel, margin and two-frame checks for the recovered hypothesis.
             if(out.digit<0&&patch.total()<=65536&&patch.rows>=5&&patch.cols>=5){
                 cv::Mat smooth,sharp;
+#if defined(CHUHE_BOARD) && CV_VERSION_MINOR >= 10
+                void (*blur45)(cv::InputArray,cv::OutputArray,cv::Size,double,double,int)=cv::GaussianBlur;
+                blur45(patch,smooth,cv::Size(5,5),1.2,0,cv::BORDER_DEFAULT);
+#else
                 cv::GaussianBlur(patch,smooth,cv::Size(5,5),1.2);
+#endif
                 cv::addWeighted(patch,2.2,smooth,-1.2,0.,sharp);
                 digit(t,sharp,out);
             }
@@ -266,14 +275,22 @@ static bool transfer(int fd,void* buf,size_t size,bool write){
     }
     return true;
 }
+#ifdef CHUHE_BOARD
+#include "socket.hpp"
+#endif
 int main(int argc,char**argv){
     setbuf(stdout,nullptr);cv::setNumThreads(1);cv::setUseOptimized(true);
     printf("LOONG_CV OpenCV=%s C++ RGB\n",cv::getVersionString().c_str());
     if(argc==2&&!strcmp(argv[1],"--test"))return test();
+#ifdef CHUHE_BOARD
+    int fd=boardSocket(),one=1;
+    if(fd<0)return 4;
+#else
     int fd=socket(AF_INET,SOCK_STREAM,0),one=1;
     sockaddr_in addr{};addr.sin_family=AF_INET;addr.sin_port=htons(18625);
     inet_pton(AF_INET,"10.0.2.2",&addr.sin_addr);
     if(connect(fd,(sockaddr*)&addr,sizeof addr))return 4;
+#endif
     setsockopt(fd,IPPROTO_TCP,TCP_NODELAY,&one,sizeof one);
     uint32_t hello=magic;
     if(!transfer(fd,&hello,4,true))return 5;

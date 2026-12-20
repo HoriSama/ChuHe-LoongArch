@@ -1,5 +1,7 @@
 # 操作与开发
 
+实板比赛请运行 ChuHeOpenCV/StartBoardRace.cmd。默认地图为 317，命令行可指定多张地图。详见[实体龙芯联仿说明](ChuHeOpenCV/Fusion/Board/README.md)。
+
 ## 跑通第一局
 
 1. 先在仓库根运行 Verify.cmd，看到 VERIFY_OK 后进入 ChuHeOpenCV。首次建议关闭其他比赛、批测和 QEMU 联仿实例。保持启动窗口打开。

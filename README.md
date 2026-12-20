@@ -1,5 +1,7 @@
 # 楚河寻宝 · 龙芯智能车联合仿真
 
+**v4.9.0 本地实板联仿版**　已接入实体龙芯整帧视觉、定位、建图、规划、任务调度和四轮闭环。双击 ChuHeOpenCV/StartBoardRace.cmd 运行。见[实体龙芯联仿说明](ChuHeOpenCV/Fusion/Board/README.md)和[实测报告](ChuHeOpenCV/Fusion/Board/Results.md)。以下为原 QEMU 交接版说明。
+
 **v3.16.2 · 交接文档版**　第二十二届全国大学生智能汽车竞赛项目　|　Windows · Unity · QEMU LoongArch Linux · C++17
 
 在没有实体车和龙芯开发板的情况下，使用车载相机、四轮编码器、IMU、红外和测距观测进行完整比赛。Unity 模拟赛场和麦克纳姆轮小车，QEMU 中的 LA464 执行整帧图像处理、视觉识别、定位、建图、寻路、任务调度和四轮控制。Unity 负责相机渲染、无损传输、物理仿真、独立评分与通信故障保护。定位和规划接口不读取裁判的真实坐标。

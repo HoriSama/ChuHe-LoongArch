@@ -35,7 +35,7 @@ root=Path('ChuHeOpenCV')
 logs=root/'Logs'
 caps=root/'Build/Captures'
 def evidence():
-    paths=[]
+    paths=[root/'Fusion/Board/Results.md']
     benchmark=['Speed-1797422132235840100','Speed-1797422568179661400',
                'Speed-1797423428883881200','Speed-1797423428884622400',
                'Speed-1797423922158313700','Speed-1797423922158995100']
