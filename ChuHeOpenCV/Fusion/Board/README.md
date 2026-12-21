@@ -8,7 +8,7 @@
 
 - 当前板卡系统为 LoongOS，CPU 信息为 Loongson-2K1001，双核 900 MHz。串口 COM8，115200，已登录板端 root shell。脚本不会尝试口令或修改网络配置。关闭占用 COM8 的串口终端，确保没有另一场联仿占用端口。
 - 有线主机 192.168.2.10，板端 192.168.2.20，同一 /24 网段。仅在可信直连网络使用。协议校验传输错误，不提供身份认证或加密。
-- Windows 使用 Python 3、PowerShell 7、现成 Build/ChuHe.exe 和 Fusion/Vision/packages/opencv-dev-4.13.0-r1.apk。板端需要 Python 3、G++、timeout、OpenCV 4.5.2 的 core 和 imgproc。无需安装 Python OpenCV 或 pyserial。脚本不下载依赖。
+- Windows 使用 Python 3.10 或以上、现成 Build/ChuHe.exe 和 Fusion/Vision/packages/opencv-dev-4.13.0-r1.apk。板端需要 Python 3、G++、timeout、OpenCV 4.5.2 的 core 和 imgproc。无需安装 Python OpenCV 或 pyserial。脚本不下载依赖。
 - deploy.py 将本地头文件包按 SHA-256 校验，仅对构建副本调整 Size、Point 传参方式。vision.cpp 在 CHUHE_LOONGOS452 下使用板上六参数 GaussianBlur。此兼容处理仅在本板验证，更换系统后优先使用与运行库完全匹配的 SDK，重新跑单测和联仿。
 - 代码传到板端 /tmp/chuhe/full-摘要，重启可能丢失。串口登录、网络恢复后重跑即可重建。不会写系统启动项、替换 OpenCV 或修改 Unity 工程。
 
@@ -29,7 +29,7 @@ StartBoardRace.cmd --qemu 317 42 43
 
 |位置|职责|
 |---|---|
-|Fusion/Board/deploy.py、console.ps1|串口发启动命令，TCP 18631 单次传输源包并核验 SHA-256，板上编译和执行 vision --test|
+|Fusion/Board/deploy.py、winserial.py|串口发启动命令，TCP 18631 单次传输源包并核验 SHA-256，板上编译和执行 vision --test|
 |Fusion/Board/race.py、socket.hpp|主机主动连接板端 TCP 18627，透明转发到 Unity 回环 18625。UDP 主机 18623 与板端 18624 交换传感器和 PWM，检查序号、CRC、故障和停车|
 |Fusion/Vision/vision.cpp、frame.hpp|板端解码整帧 RGB、图像补偿、颜色分类和信标数字识别|
 |Fusion/Vision/localization.hpp、mapping.hpp|板端传感器融合、丢失检测、重定位、地图更新|

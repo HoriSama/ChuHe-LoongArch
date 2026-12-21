@@ -11,8 +11,8 @@
 
 ## 第一次上手
 
-1. 在 [v4.9.2 发布页](https://github.com/HoriSama/ChuHe-LoongArch/releases/tag/v4.9.2) 下载 ChuHe-v4.9.2-Board.zip，解压到新的可写目录。保留 src 和 ChuHeOpenCV 的相对位置。此包带 Windows 播放器，实板联仿不需要 QEMU。要修改 Unity，请另取同一标签的完整源码。旧版播放器可能缺少预览组件。
-2. Windows 需 Python 3.10 或以上及 PowerShell 7（pwsh）。在终端用 python --version 和 pwsh --version 确认。预览还需 Python 的 numpy 与 cv2，可执行 python -c "import numpy,cv2" 检查。脚本不会安装软件、改网络或改防火墙。
+1. 在 [v4.9.3 发布页](https://github.com/HoriSama/ChuHe-LoongArch/releases/tag/v4.9.3) 下载 ChuHe-v4.9.3-Board.zip，解压到新的可写目录。保留 src 和 ChuHeOpenCV 的相对位置。此包带 Windows 播放器，实板联仿不需要 QEMU。要修改 Unity，请另取同一标签的完整源码。旧版播放器可能缺少预览组件。
+2. Windows 需 Python 3.10 或以上。用 python --version 确认。v4.9.3 起通过 Python 标准库直接调用 Windows 串口，无需安装 PowerShell 7。预览还需 Python 的 numpy 与 cv2，可执行 python -c "import numpy,cv2" 检查。脚本不会安装软件、改网络或改防火墙。
 3. 先用自己的串口工具登录 Linux。记录设备管理器里的 COM 号、实际串口波特率、提示符中的主机名。串口用 8N1，提示符应形如 user@myboard:~$ 或 root@myboard:~#，无颜色控制符。登录后关闭占用端口的串口工具，保持已登录的 shell。只有登录界面、Bootloader 或特殊提示符时不要启动部署。
 4. 在板端运行下面的只读检查。检查输出仅供自己核对，无需上传设备信息。
 

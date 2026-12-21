@@ -1,9 +1,10 @@
 from pathlib import Path
-import tarfile,base64,hashlib,io,socket,subprocess,time,zipfile
+import tarfile,base64,hashlib,io,socket,time,zipfile
 here=Path(__file__).resolve().parent
 from settings import cfg,pc,host
+from winserial import exchange
 def shell(cmd,delay=350):
-    return subprocess.check_output(['pwsh.exe','-NoProfile','-File',str(here/'console.ps1'),cmd,str(delay),cfg['port'],str(cfg['baud']),cfg['hostname']],timeout=10).decode(errors='replace')
+    return exchange(cfg,cmd,delay)
 def deploy(camera=False):
     data=io.BytesIO()
     src=here.parent/'Vision'

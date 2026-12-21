@@ -1,7 +1,7 @@
 """Read-only board and local adapter check. No deployment or camera access."""
-import socket,shutil,sys
+import socket,sys
 from deploy import cfg,pc,host,shell,here
-if sys.version_info<(3,10) or not shutil.which('pwsh'):raise SystemExit('Need Python >= 3.10 and PowerShell 7')
+if sys.version_info<(3,10):raise SystemExit('Need Python >= 3.10')
 with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as s:
     s.bind((pc,0))
 print('PC address OK',pc,'target',host,'mode',cfg['opencv'])

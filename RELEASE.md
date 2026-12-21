@@ -1,3 +1,7 @@
+# v4.9.3 · Windows 桌面启动修复
+
+修复双击启动器时因找不到 pwsh.exe 报 WinError 2 的问题。实板比赛、相机预览、采集测试和环境检查共用 Windows 原生串口接口，无需安装 PowerShell 7 或 pyserial。下载新版 Board 压缩包后解压到新目录，保留自己的 board.local.json，旧快捷方式请指向新目录。
+
 # v4.9.2 · 高帧率摄像头预览
 
 StartRealCamera.cmd 自动尝试 640×480 MJPEG 30 FPS，试采失败时回退原模式。DV20 实测 Unity 解码约 24.8 FPS。保留旧配置和 F5、F6、F7。见[相机说明](ChuHeOpenCV/Fusion/RealCamera/README.md)。

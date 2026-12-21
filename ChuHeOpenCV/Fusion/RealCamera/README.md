@@ -10,7 +10,7 @@ v4.9.2 默认先试采 3 帧 640×480、30 FPS 的 MJPEG，再直接传输相机
 
 ## 看到真实画面
 
-双击 [StartRealCamera.cmd](../../StartRealCamera.cmd)。板上需要 Python 3、GStreamer 及 v4l2src、jpegenc、fdsink，电脑需要 numpy、opencv-python、PowerShell 7 和支持 -dv20 的 Unity 播放器。板端通过 TCP 18628 输出 JPEG，电脑 preview.py 用 Clients/vision.py 计算红色掩膜，将左右拼接的 1280×480 图通过回环 18629 交给 Unity。F5 显隐、F6 调整大小、F7 切换原图和检测图。关掉窗口结束。没有自动保存图像。
+双击 [StartRealCamera.cmd](../../StartRealCamera.cmd)。板上需要 Python 3、GStreamer 及 v4l2src、jpegenc、fdsink，电脑需要 Python 3.10 或以上、numpy、opencv-python 和支持 -dv20 的 Unity 播放器。板端通过 TCP 18628 输出 JPEG，电脑 preview.py 用 Clients/vision.py 计算红色掩膜，将左右拼接的 1280×480 图通过回环 18629 交给 Unity。F5 显隐、F6 调整大小、F7 切换原图和检测图。关掉窗口结束。没有自动保存图像。
 
 出现等待提示时检查 Logs/camera-*.log 的 DV20_LIVE 和 DV20_DECODED，板端查看 /tmp/chuhe/preview-*.log。若 NV12、YUYV 等输入不被编码器接受，可按本机管线增加 videoconvert。自动探测需要板端 timeout 和 fakesink。
 
