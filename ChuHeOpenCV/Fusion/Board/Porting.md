@@ -11,7 +11,7 @@
 
 ## 第一次上手
 
-1. 在 [v4.9.1 发布页](https://github.com/HoriSama/ChuHe-LoongArch/releases/tag/v4.9.1) 下载 ChuHe-v4.9.1-Board.zip，解压到新的可写目录。保留 src 和 ChuHeOpenCV 的相对位置。此包带 Windows 播放器，实板联仿不需要 QEMU。要修改 Unity，请另取同一标签的完整源码。旧版播放器可能缺少预览组件。
+1. 在 [v4.9.2 发布页](https://github.com/HoriSama/ChuHe-LoongArch/releases/tag/v4.9.2) 下载 ChuHe-v4.9.2-Board.zip，解压到新的可写目录。保留 src 和 ChuHeOpenCV 的相对位置。此包带 Windows 播放器，实板联仿不需要 QEMU。要修改 Unity，请另取同一标签的完整源码。旧版播放器可能缺少预览组件。
 2. Windows 需 Python 3.10 或以上及 PowerShell 7（pwsh）。在终端用 python --version 和 pwsh --version 确认。预览还需 Python 的 numpy 与 cv2，可执行 python -c "import numpy,cv2" 检查。脚本不会安装软件、改网络或改防火墙。
 3. 先用自己的串口工具登录 Linux。记录设备管理器里的 COM 号、实际串口波特率、提示符中的主机名。串口用 8N1，提示符应形如 user@myboard:~$ 或 root@myboard:~#，无颜色控制符。登录后关闭占用端口的串口工具，保持已登录的 shell。只有登录界面、Bootloader 或特殊提示符时不要启动部署。
 4. 在板端运行下面的只读检查。检查输出仅供自己核对，无需上传设备信息。
@@ -61,7 +61,7 @@ notepad Fusion/Board/board.local.json
 
 - port、baud 和 hostname 用于串口识别。hostname 填提示符中 @ 后的名字，不填芯片型号或用户名。
 - pc 填 Windows 连接开发板的网卡 IPv4，board 填板端 IPv4。两者必须不同且可互通。配置文件只选择已有地址，不能给网卡分配地址。主机用 ipconfig 和 ping 板端地址核对。仅在可信局域网使用，协议没有身份认证。
-- camera 是 Linux 视频采集节点。多个 video 节点时按板上工具列出的采集格式选择，预览要求能输出 640×480 原始视频。仅支持 MJPEG 的摄像头需要改 preview.py 的 GStreamer 管线。
+- camera 是 Linux 视频采集节点。多个 video 节点时按板上工具列出的采集格式选择，预览优先使用 640×480 MJPEG 30 FPS，探测失败后使用原始视频和 jpegenc。可选的 preview_mode 详见[相机说明](../RealCamera/README.md)。
 - opencv 选 system 时通过 pkg-config 使用本板开发库。loongos452 仅为原测试板保留，用随包的头文件副本适配旧 ABI。不要把它当作通用选项。配置变更后启动器会按构建内容重新选择缓存。若升级板端库或工具链，先在新构建目录重新编译验证，可通过修改 deploy.py 中的缓存目录前缀隔离旧构建。
 
 ## 按顺序验收

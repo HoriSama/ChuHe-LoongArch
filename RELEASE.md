@@ -1,3 +1,7 @@
+# v4.9.2 · 高帧率摄像头预览
+
+StartRealCamera.cmd 自动尝试 640×480 MJPEG 30 FPS，试采失败时回退原模式。DV20 实测 Unity 解码约 24.8 FPS。保留旧配置和 F5、F6、F7。见[相机说明](ChuHeOpenCV/Fusion/RealCamera/README.md)。
+
 # v4.9.1 · 实体龙芯联仿与摄像头
 
 补齐外部底盘握手、真实摄像头预览、板端 C++ 采集和 UDP 结果通道。新增跨板配置、丢包重传和环境检查。详见[2K0300、2K0301 与其他板卡接入指南](ChuHeOpenCV/Fusion/Board/Porting.md)。附件 Board.zip 面向实板，完整 Unity 工程在该标签源码中。v4.9.0 已发布并保留。

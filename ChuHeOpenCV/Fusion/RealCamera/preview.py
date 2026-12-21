@@ -23,8 +23,31 @@ def frames(sock):
             del data[:j+2]
             yield jpg
 
+def camera_pipeline(device,mode,run=shell):
+    if mode not in ('auto','mjpeg','raw'):
+        raise ValueError('preview_mode must be auto, mjpeg or raw')
+    source=f'gst-launch-1.0 -q v4l2src device={device}'
+    jpeg='image/jpeg,width=640,height=480,framerate=30/1'
+    if mode=='auto':
+        probe=f'timeout 4 {source} num-buffers=3 ! {jpeg} ! fakesink sync=false'
+        for attempt in range(2):
+            result=run(f'{probe} >/dev/null 2>&1 && echo MJPEG_OK || echo MJPEG_FAILED',1100 if not attempt else 4500)
+            if 'MJPEG_OK' in result.splitlines():
+                mode='mjpeg'
+                break
+            if 'MJPEG_FAILED' in result.splitlines():
+                mode='raw'
+                break
+            # A slow first probe can still own the device. Do not send another
+            # command until the serial prompt has returned.
+            if not attempt:time.sleep(3.2)
+        if mode=='auto':raise RuntimeError('Camera probe did not return')
+    caps=jpeg if mode=='mjpeg' else 'video/x-raw,width=640,height=480 ! jpegenc quality=84'
+    print('CAMERA_MODE',mode,caps,flush=True)
+    return f'{source} ! {caps} ! fdsink fd=1 sync=false'
+
 def start_camera():
-    cmd=f'gst-launch-1.0 -q v4l2src device={cfg["camera"]} ! video/x-raw,width=640,height=480 ! jpegenc quality=84 ! fdsink fd=1 sync=false'
+    cmd=camera_pipeline(cfg['camera'],cfg.get('preview_mode','auto'))
     code=f'''import socket,subprocess
 with socket.socket() as s:
     s.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1)
@@ -71,4 +94,3 @@ def main():
 if __name__=='__main__':
     try:main()
     except (ConnectionResetError,ConnectionAbortedError,BrokenPipeError):pass
-

@@ -1,8 +1,8 @@
 # 安装与重建
 
-## v4.9.1 实板联仿
+## v4.9.2 实板联仿
 
-在[v4.9.1 发布页](https://github.com/HoriSama/ChuHe-LoongArch/releases/tag/v4.9.1)下载 Board 压缩包并解压到新目录。按[2K0300、2K0301 与其他板卡接入指南](ChuHeOpenCV/Fusion/Board/Porting.md)准备 Windows、板端和本地配置。实板入口不需要旧版虚拟硬盘或 Verify.cmd。只下载 GitHub 源代码时需另行构建播放器，并为原板兼容模式准备头文件包。
+在[v4.9.2 发布页](https://github.com/HoriSama/ChuHe-LoongArch/releases/tag/v4.9.2)下载 Board 压缩包并解压到新目录。按[2K0300、2K0301 与其他板卡接入指南](ChuHeOpenCV/Fusion/Board/Porting.md)准备 Windows、板端和本地配置。实板入口不需要旧版虚拟硬盘或 Verify.cmd。只下载 GitHub 源代码时需另行构建播放器，并为原板兼容模式准备头文件包。
 
 ## v3.16.2 QEMU 安装步骤
 

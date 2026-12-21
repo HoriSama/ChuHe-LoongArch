@@ -1,6 +1,6 @@
 # 楚河寻宝 · 龙芯智能车联合仿真
 
-**v4.9.1 · 实体龙芯联仿与摄像头**　从[v4.9.1 发布页](https://github.com/HoriSama/ChuHe-LoongArch/releases/tag/v4.9.1)下载 ChuHe-v4.9.1-Board.zip。先看[2K0300、2K0301 与其他板卡接入指南](ChuHeOpenCV/Fusion/Board/Porting.md)，再选择 [完整比赛](ChuHeOpenCV/Fusion/Board/README.md) 或 [真实相机预览与 UDP 测试](ChuHeOpenCV/Fusion/RealCamera/README.md)。实测为 2K1000 系列板，其他型号待验证。见[测试结果](ChuHeOpenCV/Fusion/Board/Results.md)。
+**v4.9.2 · 实体龙芯联仿与 MJPEG 高帧率预览**　从[v4.9.2 发布页](https://github.com/HoriSama/ChuHe-LoongArch/releases/tag/v4.9.2)下载 ChuHe-v4.9.2-Board.zip。先看[2K0300、2K0301 与其他板卡接入指南](ChuHeOpenCV/Fusion/Board/Porting.md)，再选择 [完整比赛](ChuHeOpenCV/Fusion/Board/README.md) 或 [真实相机预览与 UDP 测试](ChuHeOpenCV/Fusion/RealCamera/README.md)。实测为 2K1000 系列板，其他型号待验证。见[测试结果](ChuHeOpenCV/Fusion/Board/Results.md)。
 
 **v3.16.2 · 交接文档版**　第二十二届全国大学生智能汽车竞赛项目　|　Windows · Unity · QEMU LoongArch Linux · C++17
 

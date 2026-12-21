@@ -1,6 +1,6 @@
 # 操作与开发
 
-实板用户先读[2K0300、2K0301 与其他板卡接入指南](ChuHeOpenCV/Fusion/Board/Porting.md)。在 ChuHeOpenCV 下双击 StartBoardRace.cmd 跑 317 号虚拟比赛，或双击 StartRealCamera.cmd 预览真实画面。两项分开运行。下文为 QEMU 路线。
+实板用户先读[2K0300、2K0301 与其他板卡接入指南](ChuHeOpenCV/Fusion/Board/Porting.md)。在 ChuHeOpenCV 下双击 StartBoardRace.cmd 跑 317 号虚拟比赛，或双击 StartRealCamera.cmd 预览真实画面。两项分开运行。真实预览默认先试 MJPEG，详细设置见[相机说明](ChuHeOpenCV/Fusion/RealCamera/README.md)。下文为 QEMU 路线。
 
 ## 跑通第一局
 
